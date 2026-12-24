@@ -140,21 +140,55 @@ typedef struct {
     uint32_t *lens;
 } video_t;
 
-static bool video_open(video_t *v, const char *path) {
-    memset(v, 0, sizeof(*v));
+static uint8_t *load_file_bytes(const char *path, size_t *out_size) {
     int fd = open(path, O_RDONLY);
-    if (fd < 0) return false;
+    if (fd < 0) return NULL;
     struct stat st;
     if (fstat(fd, &st) < 0 || st.st_size < 16) {
         close(fd);
-        return false;
+        return NULL;
     }
-    void *m = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+    size_t sz = (size_t)st.st_size;
+    void *m = mmap(NULL, sz, PROT_READ, MAP_PRIVATE, fd, 0);
+    if (m != MAP_FAILED) {
+        close(fd);
+        *out_size = sz;
+        return (uint8_t *)m;
+    }
+    uint8_t *buf = (uint8_t *)malloc(sz);
+    if (!buf) {
+        close(fd);
+        return NULL;
+    }
+    size_t got = 0;
+    while (got < sz) {
+        ssize_t r = read(fd, buf + got, sz - got);
+        if (r < 0) {
+            if (errno == EINTR) continue;
+            free(buf);
+            close(fd);
+            return NULL;
+        }
+        if (r == 0) break;
+        got += (size_t)r;
+    }
     close(fd);
-    if (m == MAP_FAILED) return false;
+    if (got < sz) {
+        free(buf);
+        return NULL;
+    }
+    *out_size = sz;
+    return buf;
+}
 
-    v->data = (const uint8_t *)m;
-    v->size = (size_t)st.st_size;
+static bool video_open(video_t *v, const char *path) {
+    memset(v, 0, sizeof(*v));
+    size_t sz = 0;
+    const uint8_t *m = load_file_bytes(path, &sz);
+    if (!m) return false;
+
+    v->data = m;
+    v->size = sz;
     if (memcmp(v->data, "BAPP", 4) != 0) return false;
     v->width = rd16(v->data + 4);
     v->height = rd16(v->data + 6);
@@ -264,19 +298,12 @@ typedef struct {
 
 static bool adpcm_open(adpcm_t *a, const char *path) {
     memset(a, 0, sizeof(*a));
-    int fd = open(path, O_RDONLY);
-    if (fd < 0) return false;
-    struct stat st;
-    if (fstat(fd, &st) < 0 || st.st_size < 16) {
-        close(fd);
-        return false;
-    }
-    void *m = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
-    close(fd);
-    if (m == MAP_FAILED) return false;
+    size_t sz = 0;
+    const uint8_t *m = load_file_bytes(path, &sz);
+    if (!m) return false;
 
-    a->data = (const uint8_t *)m;
-    a->size = (size_t)st.st_size;
+    a->data = m;
+    a->size = sz;
     if (memcmp(a->data, "IADP", 4) != 0) return false;
     a->sample_rate = rd32(a->data + 4);
     a->spb = rd32(a->data + 8);
@@ -686,10 +713,65 @@ static void handle_event(int fd, player_t *p, const char *line) {
     }
 }
 
+static bool ensure_asset(int vdom_fd, const char *local_path, const char *asset_name, char *resolved, size_t cap) {
+    if (access(local_path, R_OK) == 0) {
+        snprintf(resolved, cap, "%s", local_path);
+        return true;
+    }
+    char dom_path[128];
+    snprintf(dom_path, sizeof(dom_path), "/dom/assets/%s", asset_name);
+    if (access(dom_path, R_OK) == 0) {
+        snprintf(resolved, cap, "%s", dom_path);
+        return true;
+    }
+    printf("badapple: fetching %s...\n", asset_name);
+    fflush(stdout);
+    char req[160];
+    int rn = snprintf(req, sizeof(req), "{\"op\":\"fetch_asset\",\"name\":\"%s\"}\n", asset_name);
+    write_all(vdom_fd, req, (size_t)rn);
+
+    char buf[2048];
+    size_t blen = 0;
+    uint64_t deadline = now_ms() + 60000ULL;
+    while (!g_stop && now_ms() < deadline) {
+        struct pollfd pfd = { .fd = vdom_fd, .events = POLLIN, .revents = 0 };
+        int pr = poll(&pfd, 1, 200);
+        if (pr <= 0 || !(pfd.revents & POLLIN)) continue;
+        ssize_t r = read(vdom_fd, buf + blen, sizeof(buf) - 1 - blen);
+        if (r <= 0) break;
+        blen += (size_t)r;
+        buf[blen] = '\0';
+        char *start = buf, *nl;
+        while ((nl = strchr(start, '\n')) != NULL) {
+            *nl = '\0';
+            char ev[32] = {0}, nm[64] = {0};
+            if (json_get_str(start, "event", ev, sizeof(ev)) && strcmp(ev, "asset") == 0 &&
+                json_get_str(start, "name", nm, sizeof(nm)) && strcmp(nm, asset_name) == 0) {
+                if (strstr(start, "\"ok\":true") != NULL) {
+                    snprintf(resolved, cap, "%s", dom_path);
+                    return access(dom_path, R_OK) == 0;
+                }
+                return false;
+            }
+            start = nl + 1;
+        }
+        size_t rem = (size_t)((buf + blen) - start);
+        if (rem > 0 && start != buf) memmove(buf, start, rem);
+        blen = rem;
+    }
+    return false;
+}
+
 int main(void) {
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
     signal(SIGPIPE, SIG_IGN);
+
+    int fd = open("/dev/dom0", O_RDWR);
+    if (fd < 0) {
+        fprintf(stderr, "badapple: cannot open /dev/dom0: %s\n", strerror(errno));
+        return 1;
+    }
 
     player_t p;
     memset(&p, 0, sizeof(p));
@@ -701,16 +783,16 @@ int main(void) {
     p.win_w = 500;
     p.win_h = 446;
 
-    if (!video_open(&p.vid, VIDEO_PATH)) {
-        fprintf(stderr, "badapple: cannot open %s\n", VIDEO_PATH);
+    char vid_path[160] = {0};
+    char aud_path[160] = {0};
+    if (!ensure_asset(fd, VIDEO_PATH, "badapple.bin", vid_path, sizeof(vid_path)) ||
+        !video_open(&p.vid, vid_path)) {
+        fprintf(stderr, "badapple: failed to load badapple.bin\n");
+        close(fd);
         return 1;
     }
-    p.has_audio = adpcm_open(&p.aud, AUDIO_PATH);
-
-    int fd = open("/dev/dom0", O_RDWR);
-    if (fd < 0) {
-        fprintf(stderr, "badapple: cannot open /dev/dom0: %s\n", strerror(errno));
-        return 1;
+    if (ensure_asset(fd, AUDIO_PATH, "badapple.adpcm", aud_path, sizeof(aud_path))) {
+        p.has_audio = adpcm_open(&p.aud, aud_path);
     }
 
     printf("badapple: %ux%u@%u + %s -> /dev/dom0 (ctrl-c to quit)\n",

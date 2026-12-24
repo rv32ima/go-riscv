@@ -31,29 +31,37 @@ const (
 	inoShimejiDir   uint64 = 30
 	inoShimejiCount uint64 = 31
 	inoWindowsDir   uint64 = 40
+	inoAssetsDir    uint64 = 50
 	inoFirstWindow  uint64 = 100
+	inoFirstAsset   uint64 = 10000
 )
 
-const domFSReadme = `catmod.ing // live browser DOM mounted via virtiofs (/dom)!!
+const domFSReadme = `catmod.ing /dom (virtiofs)
 
-everything here is live & bidirectional — editing files updates the webpage
-and WebGL2 shaders immediately, and UI changes appear right back in /dom :3
+live mirror of the browser page. writes update the page immediately.
 
-  /dom/title              webpage document.title
-  /dom/wannacry           0 or 1 (trigger / killswitch wannacry.exe)
-  /dom/calm               0 or 1 (reduced-motion calm mode)
-  /dom/theme/accent       CSS --accent hex color (e.g. #F5A9B8, #bd93f9)
-  /dom/theme/bg           CSS --bg hex color
+  /dom/title              document.title
+  /dom/wannacry           0 or 1
+  /dom/calm               0 or 1 (reduced motion)
+  /dom/theme/accent       css --accent hex color
+  /dom/theme/bg           css --bg hex color
   /dom/shader/preset      kitty | acid | crt | calm
   /dom/shader/glitch      0.00 .. 1.00
   /dom/shader/warp        0.00 .. 1.00
   /dom/shader/scanlines   0.00 .. 1.00
   /dom/shader/speed       0.00 .. 1.00
   /dom/shader/hue         0.00 .. 1.00
-  /dom/shader/frag.glsl   live WebGL2 GLSL ES 3.00 fragment shader!
-  /dom/shimeji/count      number of desktop kitties & puppies (0..32)
-  /dom/windows/<name>     live HTML windows (ls, cat, echo > new, rm to close!)
+  /dom/shader/frag.glsl   webgl2 glsl es 3.00 fragment shader
+  /dom/shimeji/count      desktop pets (0..32)
+  /dom/windows/<name>     live windows (ls, cat, echo > new, rm)
+  /dom/assets/<name>      on-demand cached blobs (fetched via /dev/dom0)
 `
+
+type domAsset struct {
+	ino  uint64
+	name string
+	data []byte
+}
 
 type domWindow struct {
 	ino     uint64
@@ -87,6 +95,10 @@ type DOMFS struct {
 	winByIno   map[uint64]*domWindow
 	winByName  map[string]*domWindow
 
+	nextAssetIno uint64
+	assetByIno   map[uint64]*domAsset
+	assetByName  map[string]*domAsset
+
 	// Per-inode staged write buffers (committed on FUSE_FLUSH / FUSE_RELEASE)
 	staged map[uint64][]byte
 	dirty  map[uint64]bool
@@ -110,10 +122,36 @@ func NewDOMFS(onEvent func(string)) *DOMFS {
 		nextWinIno:   inoFirstWindow,
 		winByIno:     make(map[uint64]*domWindow),
 		winByName:    make(map[string]*domWindow),
+		nextAssetIno: inoFirstAsset,
+		assetByIno:   make(map[uint64]*domAsset),
+		assetByName:  make(map[string]*domAsset),
 		staged:       make(map[uint64][]byte),
 		dirty:        make(map[uint64]bool),
 	}
 	return d
+}
+
+// PutAsset mounts an immutable binary asset at /dom/assets/<name> for lazy-loaded apps.
+func (d *DOMFS) PutAsset(name string, data []byte) {
+	if name == "" || strings.Contains(name, "/") {
+		return
+	}
+	cp := make([]byte, len(data))
+	copy(cp, data)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if existing, ok := d.assetByName[name]; ok {
+		existing.data = cp
+		return
+	}
+	a := &domAsset{
+		ino:  d.nextAssetIno,
+		name: name,
+		data: cp,
+	}
+	d.nextAssetIno++
+	d.assetByIno[a.ino] = a
+	d.assetByName[name] = a
 }
 
 // DOMSyncPayload is pushed from the host browser whenever UI state changes.
@@ -257,7 +295,7 @@ type fsEntry struct {
 
 func (d *DOMFS) isDirLocked(ino uint64) bool {
 	switch ino {
-	case inoRoot, inoThemeDir, inoShaderDir, inoShimejiDir, inoWindowsDir:
+	case inoRoot, inoThemeDir, inoShaderDir, inoShimejiDir, inoWindowsDir, inoAssetsDir:
 		return true
 	default:
 		return false
@@ -304,6 +342,9 @@ func (d *DOMFS) readContentLocked(ino uint64) ([]byte, bool) {
 	case inoShimejiCount:
 		return []byte(fmt.Sprintf("%d\n", d.shimejiCount)), true
 	default:
+		if a, ok := d.assetByIno[ino]; ok {
+			return a.data, true
+		}
 		if w, ok := d.winByIno[ino]; ok {
 			if w.body != "" {
 				if strings.HasSuffix(w.body, "\n") {
@@ -323,6 +364,9 @@ func (d *DOMFS) attrLocked(ino uint64) (fsEntry, bool) {
 	}
 	if ino == inoReadme {
 		return fsEntry{ino: ino, isDir: false, mode: 0o100444, size: uint64(len(domFSReadme))}, true
+	}
+	if a, ok := d.assetByIno[ino]; ok {
+		return fsEntry{ino: ino, isDir: false, mode: 0o100444, size: uint64(len(a.data))}, true
 	}
 	data, ok := d.readContentLocked(ino)
 	if !ok {
@@ -349,6 +393,18 @@ func (d *DOMFS) listDirLocked(ino uint64) ([]fsEntry, bool) {
 		add("shader", inoShaderDir)
 		add("shimeji", inoShimejiDir)
 		add("windows", inoWindowsDir)
+		add("assets", inoAssetsDir)
+		return out, true
+	case inoAssetsDir:
+		names := make([]string, 0, len(d.assetByName))
+		for name := range d.assetByName {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			a := d.assetByName[name]
+			add(name, a.ino)
+		}
 		return out, true
 	case inoThemeDir:
 		add("accent", inoThemeAccent)

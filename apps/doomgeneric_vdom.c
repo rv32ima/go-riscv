@@ -545,10 +545,12 @@ void DG_Init(void) {
     g_start_ms = mono_ms();
     g_last_fps_ms = g_start_ms;
 
-    g_vdom_fd = open("/dev/dom0", O_RDWR);
     if (g_vdom_fd < 0) {
-        fprintf(stderr, "doom: cannot open /dev/dom0: %s\n", strerror(errno));
-        exit(1);
+        g_vdom_fd = open("/dev/dom0", O_RDWR);
+        if (g_vdom_fd < 0) {
+            fprintf(stderr, "doom: cannot open /dev/dom0: %s\n", strerror(errno));
+            exit(1);
+        }
     }
 
     printf("doom: 320x200 cmap256 + 11khz sfx -> /dev/dom0 (wasd/arrows, click/ctrl fire, space/e use)\n");
@@ -657,20 +659,72 @@ void DG_SetWindowTitle(const char *title) {
     if (g_vdom_fd >= 0) render_chrome(false);
 }
 
+static bool ensure_wad_asset(char *resolved, size_t cap) {
+    if (access(DOOM_WAD_PATH, R_OK) == 0) {
+        snprintf(resolved, cap, "%s", DOOM_WAD_PATH);
+        return true;
+    }
+    const char *dom_wad = "/dom/assets/doom1.wad";
+    if (access(dom_wad, R_OK) == 0) {
+        snprintf(resolved, cap, "%s", dom_wad);
+        return true;
+    }
+    if (g_vdom_fd < 0) {
+        g_vdom_fd = open("/dev/dom0", O_RDWR);
+        if (g_vdom_fd < 0) return false;
+    }
+    printf("doom: fetching doom1.wad...\n");
+    fflush(stdout);
+    const char *req = "{\"op\":\"fetch_asset\",\"name\":\"doom1.wad\"}\n";
+    write_all(g_vdom_fd, req, strlen(req));
+
+    char buf[2048];
+    size_t blen = 0;
+    uint64_t deadline = mono_ms() + 60000ULL;
+    while (!g_quit && mono_ms() < deadline) {
+        struct pollfd pfd = { .fd = g_vdom_fd, .events = POLLIN, .revents = 0 };
+        int pr = poll(&pfd, 1, 200);
+        if (pr <= 0 || !(pfd.revents & POLLIN)) continue;
+        ssize_t r = read(g_vdom_fd, buf + blen, sizeof(buf) - 1 - blen);
+        if (r <= 0) break;
+        blen += (size_t)r;
+        buf[blen] = '\0';
+        char *start = buf, *nl;
+        while ((nl = strchr(start, '\n')) != NULL) {
+            *nl = '\0';
+            char ev[32] = {0}, nm[64] = {0};
+            if (json_get_str(start, "event", ev, sizeof(ev)) && strcmp(ev, "asset") == 0 &&
+                json_get_str(start, "name", nm, sizeof(nm)) && strcmp(nm, "doom1.wad") == 0) {
+                if (strstr(start, "\"ok\":true") != NULL) {
+                    snprintf(resolved, cap, "%s", dom_wad);
+                    return access(dom_wad, R_OK) == 0;
+                }
+                return false;
+            }
+            start = nl + 1;
+        }
+        size_t rem = (size_t)((buf + blen) - start);
+        if (rem > 0 && start != buf) memmove(buf, start, rem);
+        blen = rem;
+    }
+    return false;
+}
+
 int main(int argc, char **argv) {
-    /* Default to bundled shareware DOOM1.WAD if -iwad wasn't explicitly passed */
+    /* Default to local or lazy-fetched shareware doom1.wad if -iwad wasn't explicitly passed */
     bool has_iwad = false;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-iwad") == 0) has_iwad = true;
     }
     char *new_argv[64];
+    char wad_path[128] = {0};
     int new_argc = 0;
     for (int i = 0; i < argc && new_argc < 60; i++) {
         new_argv[new_argc++] = argv[i];
     }
-    if (!has_iwad && access(DOOM_WAD_PATH, R_OK) == 0) {
+    if (!has_iwad && ensure_wad_asset(wad_path, sizeof(wad_path))) {
         new_argv[new_argc++] = "-iwad";
-        new_argv[new_argc++] = (char *)DOOM_WAD_PATH;
+        new_argv[new_argc++] = wad_path;
     }
     new_argv[new_argc] = NULL;
 

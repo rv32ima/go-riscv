@@ -944,10 +944,6 @@ EOF
         ln -s ${rv64WannaCry}/bin/wannacry root/bin/wannacry
         ln -s ${rv64BadApple}/bin/badapple root/bin/badapple
         ln -s ${rv64Doom}/bin/doom root/bin/doom
-        mkdir -p root/usr/share/badapple root/usr/share/doom
-        cp ${badAppleWebData}/share/badapple/badapple.bin root/usr/share/badapple/badapple.bin
-        cp ${badAppleWebData}/share/badapple/badapple.adpcm root/usr/share/badapple/badapple.adpcm
-        cp ${doomSharewareWad}/share/doom/doom1.wad root/usr/share/doom/doom1.wad
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh
@@ -1054,6 +1050,17 @@ case "$cmd" in
   query)
     exec 3<>/dev/dom0
     printf '{"op":"query","reqId":"cli"}\n' >&3
+    IFS= read -r resp <&3
+    exec 3>&-
+    printf '%s\n' "$resp"
+    ;;
+  fetch)
+    if [ -z "$1" ]; then
+      echo "usage: vdom fetch <badapple.bin|badapple.adpcm|doom1.wad>" >&2
+      exit 1
+    fi
+    exec 3<>/dev/dom0
+    printf '{"op":"fetch_asset","name":"%s"}\n' "$1" >&3
     IFS= read -r resp <&3
     exec 3>&-
     printf '%s\n' "$resp"
@@ -1404,11 +1411,14 @@ done
 EOF
         chmod +x root/init
 
-        mkdir -p $out
+        mkdir -p $out/assets
         cp ${opensbiPkg}/share/opensbi/lp64/generic/firmware/fw_dynamic.bin $out/fw_dynamic.bin
         gzip -9 -c ${webKernelPkg}/Image > $out/Image.gz
         (cd root && find . | cpio -H newc -o | gzip -9) > $out/web-initramfs.cpio.gz
-        ls -lh $out
+        gzip -9 -c ${badAppleWebData}/share/badapple/badapple.bin > $out/assets/badapple.bin.gz
+        gzip -9 -c ${badAppleWebData}/share/badapple/badapple.adpcm > $out/assets/badapple.adpcm.gz
+        gzip -9 -c ${doomSharewareWad}/share/doom/doom1.wad > $out/assets/doom1.wad.gz
+        ls -lh $out $out/assets
       '';
 
       forEachSystem =

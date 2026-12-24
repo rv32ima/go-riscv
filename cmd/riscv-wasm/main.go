@@ -243,6 +243,15 @@ func main() {
 		return nil
 	}))
 
+	// rvPutAsset(name, uint8Array) mounts a lazy-fetched binary asset at /dom/assets/<name>.
+	js.Global().Set("rvPutAsset", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if mach == nil || mach.DOMFS == nil || len(args) < 2 {
+			return false
+		}
+		mach.DOMFS.PutAsset(args[0].String(), jsBytes(args[1]))
+		return true
+	}))
+
 	// rvSetNetTX(callback) registers the JS callback receiving raw L2 Ethernet frames from guest eth0.
 	js.Global().Set("rvSetNetTX", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) >= 1 {

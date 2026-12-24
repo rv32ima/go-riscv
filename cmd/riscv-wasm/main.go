@@ -55,6 +55,7 @@ func main() {
 		serialBuf bytes.Buffer
 		serialCB  js.Value
 		netTXCB   js.Value
+		vdomTXCB  js.Value
 	)
 
 	js.Global().Set("rvBoot", js.FuncOf(func(_ js.Value, args []js.Value) any {
@@ -88,6 +89,13 @@ func main() {
 			EnableDOMBridge: true,
 			DOMBridgeOut:    &lineWriter{cb: domCB},
 			DOMFS:           domFS,
+			EnableVirtIODOM: true,
+			VirtIODOMTX: func(clientID uint32, msgType uint32, payload []byte) {
+				if vdomTXCB.IsUndefined() || vdomTXCB.IsNull() {
+					return
+				}
+				vdomTXCB.Invoke(int(clientID), int(msgType), string(payload))
+			},
 			EnableNet:       true,
 			NetTX: func(frame []byte) {
 				if netTXCB.IsUndefined() || netTXCB.IsNull() {
@@ -242,6 +250,24 @@ func main() {
 		}
 		frame := jsBytes(args[0])
 		return mach.Net.PushFrame(frame)
+	}))
+
+	// rvSetVDOMTX(callback) registers the JS callback receiving (clientID, msgType, jsonStr) from /dev/dom0.
+	js.Global().Set("rvSetVDOMTX", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) >= 1 {
+			vdomTXCB = args[0]
+		}
+		return nil
+	}))
+
+	// rvVDOMPushEvent(clientID, jsonStr) injects a browser UI event into guest /dev/dom0's RX virtqueue.
+	js.Global().Set("rvVDOMPushEvent", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if mach == nil || mach.VirtIODOM == nil || len(args) < 2 {
+			return false
+		}
+		clientID := uint32(args[0].Int())
+		payload := []byte(args[1].String())
+		return mach.VirtIODOM.PushEvent(clientID, payload)
 	}))
 
 	// rvRunELF(elfBytes, hotThreshold, maxSteps) -> { tohost, steps, compiledBlocks, jitInsns, interpInsns, err }

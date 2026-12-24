@@ -43,6 +43,8 @@ type Config struct {
 	EnableDOMBridge bool
 	DOMBridgeOut    io.Writer
 	DOMFS           *device.DOMFS
+	EnableVirtIODOM bool
+	VirtIODOMTX     func(clientID uint32, msgType uint32, payload []byte)
 	EnableNet       bool
 	NetTX           func([]byte)
 	FBWidth         uint32
@@ -66,6 +68,7 @@ type Machine struct {
 	Tablet   *device.VirtIOMMIO
 	Sound    *device.VirtIOSnd
 	DOMFS    *device.DOMFS
+	VirtIODOM *device.VirtIODOM
 	Net      *device.VirtIONet
 	diskFile *os.File
 
@@ -167,6 +170,12 @@ func New(cfg Config) (*Machine, error) {
 	if cfg.DOMFS != nil {
 		m.DOMFS = cfg.DOMFS
 		addVirtIO("virtio-fs", device.NewVirtIOFS("dom", cfg.DOMFS))
+	}
+
+	if cfg.EnableVirtIODOM {
+		m.VirtIODOM = device.NewVirtIODOM(cfg.VirtIODOMTX)
+		mmio := addVirtIO("virtio-dom", m.VirtIODOM)
+		m.VirtIODOM.Attach(mmio)
 	}
 
 	if cfg.EnableNet {

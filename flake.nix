@@ -166,6 +166,17 @@
         buildPhase = ''
           runHook preBuild
           patchShebangs scripts/
+          cp ${./kernel/virtio_dom.c} drivers/virtio/virtio_dom.c
+          cat >> drivers/virtio/Kconfig << 'KCONF'
+
+config VIRTIO_DOM
+	tristate "VirtIO Preact Virtual-DOM bridge (/dev/dom0)"
+	depends on VIRTIO
+	help
+	  Bidirectional packet-framed /dev/dom0 bridge for driving browser
+	  Preact VDOM trees directly from RV64GC Linux userspace.
+KCONF
+          echo 'obj-$(CONFIG_VIRTIO_DOM) += virtio_dom.o' >> drivers/virtio/Makefile
           export ARCH=riscv
           export CROSS_COMPILE=riscv64-unknown-linux-gnu-
           make tinyconfig
@@ -228,6 +239,7 @@
             -e VIRTIO_MMIO \
             -e FUSE_FS \
             -e VIRTIO_FS \
+            -e VIRTIO_DOM \
             -e NET \
             -e INET \
             -e UNIX \
@@ -572,7 +584,7 @@ EOF
           root/nix/store/*glibc*/sbin
 
         ln -s ${rv64Busybox}/bin/busybox root/bin/busybox
-        for cmd in sh ash ls cat echo mount mkdir ps uname free poweroff reboot dmesg clear sleep grep sed awk head tail vi less top setsid cttyhack env hostname id wc tr cut printf base64 stty rm cp mv touch chmod find pwd true false readlink sort uniq basename ip ifconfig route ping nc wget httpd nslookup arp; do
+        for cmd in sh ash ls cat echo mount mkdir ps uname free poweroff reboot dmesg clear sleep usleep kill seq grep sed awk head tail vi less top setsid cttyhack env hostname id wc tr cut printf base64 stty rm cp mv touch chmod find pwd true false readlink sort uniq basename ip ifconfig route ping nc wget httpd nslookup arp; do
           ln -s busybox root/bin/$cmd
         done
         for bin in dropbear dropbearkey dbclient ssh scp; do
@@ -940,9 +952,278 @@ printf '\033[38;2;91;206;250m  /\\_/\\  \033[0m  root@catmod.ing\n'
 printf '\033[38;2;245;169;184m ( o.o ) \033[0m  ----------------\n'
 printf '\033[38;2;255;255;255m  > ^ <  \033[0m  os:     Linux %s (%s)\n' "$(uname -r)" "$(uname -m)"
 printf '\033[38;2;245;169;184m /|   |\\ \033[0m  cpu:    go-riscv RV64GC (WASM2WASM JIT)\n'
-printf '\033[38;2;91;206;250m(_|   |_) \033[0m domfs:  virtiofs mounted at /dom :3\n'
+printf '\033[38;2;91;206;250m(_|   |_) \033[0m dom:    virtiofs (/dom) + virtio-dom (/dev/dom0)\n'
 EOF
         chmod +x root/bin/neofetch
+
+        cat > root/bin/vdom << 'EOF'
+#!/bin/sh
+# Minimal CLI helper for driving browser Preact VDOM over /dev/dom0 (virtio-dom).
+if [ ! -e /dev/dom0 ]; then
+  echo "vdom: /dev/dom0 not found (virtio_dom driver not loaded)" >&2
+  exit 1
+fi
+cmd="''${1:-help}"
+shift 2>/dev/null || true
+case "$cmd" in
+  send)
+    printf '%s\n' "$1" > /dev/dom0
+    ;;
+  close|unmount)
+    if [ -n "$1" ]; then
+      printf '{"op":"unmount","id":"%s"}\n' "$1" > /dev/dom0
+    else
+      printf '{"op":"unmount"}\n' > /dev/dom0
+    fi
+    ;;
+  audio)
+    freq="''${1:-440}"
+    dur="''${2:-0.12}"
+    wave="''${3:-sawtooth}"
+    printf '{"op":"audio","freq":%s,"duration":%s,"wave":"%s"}\n' "$freq" "$dur" "$wave" > /dev/dom0
+    ;;
+  query)
+    exec 3<>/dev/dom0
+    printf '{"op":"query","reqId":"cli"}\n' >&3
+    IFS= read -r resp <&3
+    exec 3>&-
+    printf '%s\n' "$resp"
+    ;;
+  *)
+    cat << 'HELP'
+vdom - Preact VDOM-over-wire helper for /dev/dom0 (virtio-dom)
+
+commands:
+  vdom send '<json>'               write one VDOM message to /dev/dom0
+  vdom close [surface-id]          unmount a surface (or all)
+  vdom audio <hz> [dur] [wave]     play a WebAudio synth note
+  vdom query                       print live browser desktop state JSON
+
+interactive demos (open /dev/dom0, read events, Ctrl-C auto-unmounts!):
+  counter                          tiny 40-line bash Preact counter template
+  procmon                          live RISC-V /proc monitor w/ clickable kill
+  synth                            8-key WebAudio acid synth driven by bash
+
+vnode schema:
+  {"op":"mount","id":"hi","title":"hi","persist":true,
+   "tree":{"t":"div","c":["hello ",{"t":"button","p":{"onClick":"go"},"c":["click"]}]}}
+  targets: "window" (default) | "overlay" | "replace:<winId>"
+  components: PixelCat, Sparkline, MeterBar, Badge + any HTML/SVG tag
+HELP
+    ;;
+esac
+EOF
+        chmod +x root/bin/vdom
+
+        cat > root/bin/counter << 'EOF'
+#!/bin/sh
+# Minimal reactive Preact component driven from POSIX sh over /dev/dom0!
+# Close the window or press Ctrl-C and virtio_dom automatically unmounts it.
+exec 3<>/dev/dom0 || { echo "failed to open /dev/dom0" >&2; exit 1; }
+trap 'exec 3>&-; exit 0' INT TERM
+
+count=0
+happy="false"
+
+render() {
+  pct=$((count * 10))
+  [ $pct -lt 0 ] && pct=0
+  [ $pct -gt 100 ] && pct=100
+  printf '{"op":"mount","id":"counter","title":"counter.sh // /dev/dom0","width":310,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"10px"}},"c":[{"t":"div","p":{"style":{"display":"flex","alignItems":"center","gap":"12px"}},"c":[{"t":"PixelCat","p":{"size":48,"happy":%s}},{"t":"div","c":[{"t":"div","p":{"style":{"fontSize":"0.7rem","color":"#8b8fa8"}},"c":["driven by linux pid %s"]},{"t":"div","p":{"style":{"fontSize":"1.6rem","fontWeight":"700","color":"#F5A9B8"}},"c":["%s"]}]}]},{"t":"MeterBar","p":{"value":%s,"max":100,"label":"treat meter"}},{"t":"div","p":{"style":{"display":"flex","gap":"6px","flexWrap":"wrap"}},"c":[{"t":"button","p":{"className":"chip-btn","onClick":"dec"},"c":["-1"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"inc"},"c":["+1"]},{"t":"button","p":{"className":"chip-btn","onClick":"inc5"},"c":["+5"]},{"t":"button","p":{"className":"chip-btn","onClick":"rst"},"c":["reset"]}]}]}}\n' "$happy" "$$" "$count" "$pct" >&3
+}
+
+render
+printf '[counter] mounted via /dev/dom0 (pid %s, Ctrl-C or close window to quit)\n' "$$"
+
+while IFS= read -r ev <&3; do
+  ev_type="''${ev#*\"event\":\"}"
+  ev_type="''${ev_type%%\"*}"
+  ev_id="''${ev#*\"id\":\"}"
+  ev_id="''${ev_id%%\"*}"
+  [ "$ev_type" = "close" ] && break
+  case "$ev_id" in
+    inc)  count=$((count + 1)); happy="true";  printf '{"op":"audio","freq":%s,"duration":0.06,"wave":"triangle"}\n' "$((330 + (count % 12) * 35))" >&3 ;;
+    inc5) count=$((count + 5)); happy="true";  printf '{"op":"audio","freq":660,"duration":0.08,"wave":"triangle"}\n' >&3 ;;
+    dec)  count=$((count - 1)); happy="false"; printf '{"op":"audio","freq":220,"duration":0.06,"wave":"sine"}\n' >&3 ;;
+    rst)  count=0; happy="false"; printf '{"op":"audio","freq":180,"duration":0.09,"wave":"sawtooth"}\n' >&3 ;;
+  esac
+  render
+done
+exec 3>&-
+EOF
+        chmod +x root/bin/counter
+
+        cat > root/bin/procmon << 'EOF'
+#!/bin/sh
+# Live RISC-V Linux /proc monitor GUI driven over /dev/dom0 (virtio-dom).
+exec 3<>/dev/dom0 || { echo "failed to open /dev/dom0" >&2; exit 1; }
+trap 'exec 3>&-; exit 0' INT TERM
+
+hist=""
+status="ready (click kill on any user pid or spawn a sleeper)"
+
+sample_mem() {
+  mtot=1; mavail=0
+  while IFS= read -r line; do
+    case "$line" in
+      MemTotal:*)     set -- $line; mtot="$2" ;;
+      MemAvailable:*) set -- $line; mavail="$2" ;;
+    esac
+  done < /proc/meminfo
+  mused=$((mtot - mavail))
+  mpct=$((mused * 100 / mtot))
+  mused_mb=$((mused / 1024))
+  mtot_mb=$((mtot / 1024))
+}
+
+render() {
+  sample_mem
+  if [ -z "$hist" ]; then
+    hist="$mpct"
+  else
+    hist="$hist,$mpct"
+  fi
+  # Keep last 24 samples
+  n=0
+  trimmed=""
+  OLDIFS="$IFS"; IFS=","
+  for v in $hist; do n=$((n + 1)); done
+  skip=$((n - 24)); [ $skip -lt 0 ] && skip=0
+  i=0
+  for v in $hist; do
+    i=$((i + 1))
+    [ $i -le $skip ] && continue
+    [ -n "$trimmed" ] && trimmed="$trimmed,$v" || trimmed="$v"
+  done
+  IFS="$OLDIFS"
+  hist="$trimmed"
+
+  read -r up _ < /proc/uptime
+  read -r l1 l5 l15 _ < /proc/loadavg
+
+  rows=""
+  pcount=0
+  ucount=0
+  for p in /proc/[0-9]*; do
+    pid="''${p#/proc/}"
+    [ -r "$p/comm" ] || continue
+    read -r comm < "$p/comm" 2>/dev/null || continue
+    case "$comm" in *\"*|*\\*) continue ;; esac
+    pcount=$((pcount + 1))
+    # Show userspace processes (non-empty cmdline; procfs st_size is 0 so read content)
+    [ -n "$(tr -d '\0' < "$p/cmdline" 2>/dev/null)" ] || continue
+    ucount=$((ucount + 1))
+    [ $ucount -gt 14 ] && continue
+    [ -n "$rows" ] && rows="$rows,"
+    if [ "$pid" = "1" ] || [ "$pid" = "$$" ]; then
+      btn='{"t":"span","p":{"className":"pm-sys"},"c":["sys"]}'
+    else
+      btn=$(printf '{"t":"button","p":{"className":"chip-btn chip-danger pm-kill","onClick":"kill:%s"},"c":["kill"]}' "$pid")
+    fi
+    rows="$rows$(printf '{"t":"tr","c":[{"t":"td","p":{"className":"pm-pid"},"c":["%s"]},{"t":"td","c":["%s"]},{"t":"td","p":{"className":"pm-act"},"c":[%s]}]}' "$pid" "$comm" "$btn")"
+  done
+
+  css=".pm-tbl{width:100%;border-collapse:collapse;font-size:0.72rem}.pm-tbl th,.pm-tbl td{padding:2px 6px}.pm-tbl thead tr{border-bottom:1px solid #262634;color:#8b8fa8;text-align:left}.pm-pid{color:#5bcefa}.pm-act{text-align:right}.pm-sys{color:#62667a;font-size:0.68rem}.pm-kill{padding:1px 6px;font-size:0.66rem}"
+  printf '{"op":"mount","id":"procmon","title":"procmon // rv64gc /dev/dom0","width":420,"css":"%s","tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"8px","fontSize":"0.74rem"}},"c":[{"t":"div","p":{"style":{"display":"flex","justifyContent":"space-between","alignItems":"center","color":"#9a9eb2"}},"c":[{"t":"span","c":["up %ss · load %s %s %s"]},{"t":"Badge","p":{"text":"%s user / %s total"}}]},{"t":"MeterBar","p":{"value":%s,"max":100,"label":"ram %s / %s mb (%s%%)"}},{"t":"Sparkline","p":{"values":[%s],"height":34,"color":"#F5A9B8"}},{"t":"div","p":{"style":{"display":"flex","gap":"6px","flexWrap":"wrap"}},"c":[{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"refresh"},"c":["refresh"]},{"t":"button","p":{"className":"chip-btn","onClick":"spawn"},"c":["+ spawn sleep 60"]},{"t":"button","p":{"className":"chip-btn","onClick":"quit"},"c":["quit"]}]},{"t":"div","p":{"style":{"color":"#8b8fa8","fontSize":"0.68rem"}},"c":["%s"]},{"t":"table","p":{"className":"pm-tbl"},"c":[{"t":"thead","c":[{"t":"tr","c":[{"t":"th","c":["pid"]},{"t":"th","c":["comm"]},{"t":"th","p":{"className":"pm-act"},"c":["act"]}]}]},{"t":"tbody","c":[%s]}]}]}}\n' "$css" "$up" "$l1" "$l5" "$l15" "$ucount" "$pcount" "$mpct" "$mused_mb" "$mtot_mb" "$mpct" "$hist" "$status" "$rows" >&3
+}
+
+render
+printf '[procmon] mounted via /dev/dom0 (Ctrl-C or close window to quit)\n'
+
+while IFS= read -r ev <&3; do
+  ev_type="''${ev#*\"event\":\"}"
+  ev_type="''${ev_type%%\"*}"
+  ev_id="''${ev#*\"id\":\"}"
+  ev_id="''${ev_id%%\"*}"
+  [ "$ev_type" = "close" ] && break
+  case "$ev_id" in
+    quit) break ;;
+    refresh) status="refreshed /proc snapshot" ;;
+    spawn)
+      sleep 60 3>&- &
+      status="spawned sleep 60 (pid $!)"
+      printf '{"op":"audio","freq":523,"duration":0.06,"wave":"triangle"}\n' >&3
+      ;;
+    kill:*)
+      kpid="''${ev_id#kill:}"
+      if kill -9 "$kpid" 2>/dev/null; then
+        status="sent SIGKILL to pid $kpid"
+        printf '{"op":"audio","freq":196,"duration":0.09,"wave":"sawtooth"}\n' >&3
+      else
+        status="failed to kill pid $kpid"
+      fi
+      ;;
+  esac
+  render
+done
+exec 3>&-
+EOF
+        chmod +x root/bin/procmon
+
+        cat > root/bin/synth << 'EOF'
+#!/bin/sh
+# 8-key WebAudio acid synth GUI driven by bash over /dev/dom0 (virtio-dom)!
+exec 3<>/dev/dom0 || { echo "failed to open /dev/dom0" >&2; exit 1; }
+trap 'exec 3>&-; exit 0' INT TERM
+
+wave="sawtooth"
+oct=1
+last="click any key!!"
+
+render() {
+  wbtns=""
+  for w in sawtooth square triangle sine; do
+    [ -n "$wbtns" ] && wbtns="$wbtns,"
+    cls="chip-btn"
+    [ "$w" = "$wave" ] && cls="chip-btn chip-primary"
+    wbtns="$wbtns$(printf '{"t":"button","p":{"className":"%s","onClick":"w:%s"},"c":["%s"]}' "$cls" "$w" "$w")"
+  done
+
+  keys=""
+  for pair in C:262 D:294 E:330 F:349 G:392 A:440 B:494 C+:523; do
+    lbl="''${pair%%:*}"
+    hz="''${pair#*:}"
+    fh=$((hz * oct))
+    [ -n "$keys" ] && keys="$keys,"
+    keys="$keys$(printf '{"t":"button","p":{"className":"chip-btn","style":{"flex":"1","padding":"14px 4px","fontWeight":"700"},"onClick":"n:%s:%s"},"c":["%s"]}' "$lbl" "$fh" "$lbl")"
+  done
+
+  printf '{"op":"mount","id":"synth","title":"synth.sh // /dev/dom0","width":390,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"10px"}},"c":[{"t":"div","p":{"style":{"display":"flex","justifyContent":"space-between","alignItems":"center","fontSize":"0.74rem"}},"c":[{"t":"span","p":{"style":{"color":"#F5A9B8"}},"c":["%s"]},{"t":"Badge","p":{"text":"%s · x%s"}}]},{"t":"div","p":{"style":{"display":"flex","gap":"5px","flexWrap":"wrap"}},"c":[%s,{"t":"button","p":{"className":"chip-btn","onClick":"oct"},"c":["oct x%s"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"arp"},"c":["arp!!"]}]},{"t":"div","p":{"style":{"display":"flex","gap":"4px"}},"c":[%s]}]}}\n' "$last" "$wave" "$oct" "$wbtns" "$oct" "$keys" >&3
+}
+
+render
+printf '[synth] mounted via /dev/dom0 (Ctrl-C or close window to quit)\n'
+
+while IFS= read -r ev <&3; do
+  ev_type="''${ev#*\"event\":\"}"
+  ev_type="''${ev_type%%\"*}"
+  ev_id="''${ev#*\"id\":\"}"
+  ev_id="''${ev_id%%\"*}"
+  [ "$ev_type" = "close" ] && break
+  case "$ev_id" in
+    w:*) wave="''${ev_id#w:}"; last="wave -> $wave" ;;
+    oct) [ "$oct" = "1" ] && oct=2 || oct=1; last="octave x$oct" ;;
+    n:*)
+      rest="''${ev_id#n:}"
+      lbl="''${rest%%:*}"
+      hz="''${rest#*:}"
+      last="note $lbl ($hz hz)"
+      printf '{"op":"audio","freq":%s,"duration":0.16,"wave":"%s"}\n' "$hz" "$wave" >&3
+      ;;
+    arp)
+      last="arpeggio!!"
+      render
+      for hz in 262 330 392 523 392 330; do
+        printf '{"op":"audio","freq":%s,"duration":0.09,"wave":"%s"}\n' "$((hz * oct))" "$wave" >&3
+        usleep 85000 2>/dev/null || sleep 1
+      done
+      ;;
+  esac
+  render
+done
+exec 3>&-
+EOF
+        chmod +x root/bin/synth
 
         cat > root/sbin/tabd << 'EOF'
 #!/bin/sh
@@ -1033,11 +1314,10 @@ clear 2>/dev/null || true
 neofetch
 echo ""
 echo "welcome to real RV64GC Linux 6.18 running inside your browser!!"
-echo "the live webpage is mounted via virtiofs at /dom (press Tab to autocomplete!) — try:"
-echo "  ls /dom /dom/shader /dom/windows"
-echo "  echo '#bd93f9' > /dom/theme/accent"
+echo "virtiofs /dom + custom virtio-dom Preact VDOM bridge at /dev/dom0 — try:"
+echo "  counter   |  procmon   |  synth   |  vdom help"
+echo "  ls /dom   |  echo '#bd93f9' > /dom/theme/accent"
 echo "  cat /usr/share/shaders/acid.glsl > /dom/shader/frag.glsl"
-echo "  echo 'hi from linux!!' > /dom/windows/note.txt"
 echo ""
 while true; do
   setsid sh -c 'exec </dev/ttyS0 >/dev/ttyS0 2>&1; exec /bin/sh'

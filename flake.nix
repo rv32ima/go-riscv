@@ -310,6 +310,20 @@ KCONF
           cp badapple $out/bin/badapple
         '';
       };
+      # Choreographed /dev/dom0 MV director ("Fuck Mon Ordinateur")
+      rv64Fmo = rv64Linux.stdenv.mkDerivation {
+        pname = "go-riscv-fmo-vdom";
+        version = "1.0.0";
+        dontUnpack = true;
+        buildPhase = ''
+          $CC -O3 -Wall -Wextra -o fmo ${./apps/fmo.c} -lm
+          $STRIP fmo
+        '';
+        installPhase = ''
+          mkdir -p $out/bin
+          cp fmo $out/bin/fmo
+        '';
+      };
       # Shareware DOOM Episode 1 (DOOM1.WAD) + doomgeneric cross-compiled for RV64GC over /dev/dom0!
       doomGenericSrc = linuxPkgs.fetchFromGitHub {
         owner = "ozkl";
@@ -364,7 +378,7 @@ KCONF
           | python3 ${./guest/badapple/encode_adpcm.py} 22050 735 $out/share/badapple/badapple.adpcm
       '';
       initramfsClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox ]; };
-      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry rv64BadApple rv64Doom ]; };
+      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry rv64BadApple rv64Doom rv64Fmo ]; };
       initramfsPkg = linuxPkgs.runCommand "go-riscv-initramfs" {
         nativeBuildInputs = [
           linuxPkgs.cpio
@@ -944,6 +958,7 @@ EOF
         ln -s ${rv64WannaCry}/bin/wannacry root/bin/wannacry
         ln -s ${rv64BadApple}/bin/badapple root/bin/badapple
         ln -s ${rv64Doom}/bin/doom root/bin/doom
+        ln -s ${rv64Fmo}/bin/fmo root/bin/fmo
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh

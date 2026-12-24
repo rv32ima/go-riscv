@@ -296,8 +296,34 @@ KCONF
           cp wannacry $out/bin/wannacry
         '';
       };
+      # Full /dev/dom0 binary canvas draw-list + guest-decoded IMA-ADPCM Bad Apple!! player
+      rv64BadApple = rv64Linux.stdenv.mkDerivation {
+        pname = "go-riscv-badapple-vdom";
+        version = "1.0.0";
+        dontUnpack = true;
+        buildPhase = ''
+          $CC -O3 -Wall -Wextra -o badapple ${./apps/badapple.c}
+          $STRIP badapple
+        '';
+        installPhase = ''
+          mkdir -p $out/bin
+          cp badapple $out/bin/badapple
+        '';
+      };
+      badAppleWebData = linuxPkgs.runCommand "go-riscv-badapple-web-data" {
+        nativeBuildInputs = [
+          linuxPkgs.ffmpeg-headless
+          linuxPkgs.python3
+        ];
+      } ''
+        mkdir -p $out/share/badapple
+        ffmpeg -i ${badAppleVideo} -vf "fps=30,scale=320:240:flags=bicubic,format=gray" -f rawvideo -pix_fmt gray -v error - \
+          | python3 ${./guest/badapple/encode.py} 320 240 30 $out/share/badapple/badapple.bin
+        ffmpeg -i ${badAppleVideo} -vn -ac 1 -ar 22050 -f s16le -v error - \
+          | python3 ${./guest/badapple/encode_adpcm.py} 22050 735 $out/share/badapple/badapple.adpcm
+      '';
       initramfsClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox ]; };
-      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry ]; };
+      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry rv64BadApple ]; };
       initramfsPkg = linuxPkgs.runCommand "go-riscv-initramfs" {
         nativeBuildInputs = [
           linuxPkgs.cpio
@@ -876,6 +902,10 @@ EOF
         chmod +x root/bin/dom
 
         ln -s ${rv64WannaCry}/bin/wannacry root/bin/wannacry
+        ln -s ${rv64BadApple}/bin/badapple root/bin/badapple
+        mkdir -p root/usr/share/badapple
+        cp ${badAppleWebData}/share/badapple/badapple.bin root/usr/share/badapple/badapple.bin
+        cp ${badAppleWebData}/share/badapple/badapple.adpcm root/usr/share/badapple/badapple.adpcm
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh
@@ -1327,7 +1357,7 @@ neofetch
 echo ""
 echo "welcome to real RV64GC Linux 6.18 running inside your browser!!"
 echo "virtiofs /dom + custom virtio-dom Preact VDOM bridge at /dev/dom0 — try:"
-echo "  counter   |  procmon   |  synth   |  vdom help"
+echo "  badapple  |  wannacry  |  counter  |  procmon  |  synth  |  vdom help"
 echo "  ls /dom   |  echo '#bd93f9' > /dom/theme/accent"
 echo "  cat /usr/share/shaders/acid.glsl > /dom/shader/frag.glsl"
 echo ""

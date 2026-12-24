@@ -94,6 +94,14 @@ func main() {
 				if vdomTXCB.IsUndefined() || vdomTXCB.IsNull() {
 					return
 				}
+				if msgType == 0 && len(payload) >= 4 &&
+					payload[0] == 0x56 && payload[1] == 0x44 && payload[2] == 0x42 && payload[3] == 0x01 {
+					// Binary VDOM frame ("VDB\x01") -> raw Uint8Array (msgType = 2)
+					arr := js.Global().Get("Uint8Array").New(len(payload))
+					js.CopyBytesToJS(arr, payload)
+					vdomTXCB.Invoke(int(clientID), 2, arr)
+					return
+				}
 				vdomTXCB.Invoke(int(clientID), int(msgType), string(payload))
 			},
 			EnableNet:       true,

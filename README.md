@@ -12,10 +12,15 @@ An RV64GC (`RV64IMAFDC` + `Zicsr` + `Zifencei` + `Sstc`) RISC-V emulator written
   - Passes all 246 official `riscv-tests` (`rv64ui`, `rv64um`, `rv64ua`, `rv64uf`, `rv64ud`, `rv64uc` physical + Sv39 virtual, plus `rv64mi` and `rv64si`)
   - ~123 MIPS tight-loop interpreter throughput on Apple Silicon
 - **QEMU `virt`-compatible SoC** (`internal/device`, `internal/machine`):
-  - CLINT (10 MHz wall-clock timer + software interrupts), PLIC (M/S contexts), NS16550A UART, SiFive `syscon` poweroff/reboot
-  - Pure-Go Flattened Device Tree (DTB v17) generator
-  - Modern v2 VirtIO MMIO transport with `virtio-blk`, `virtio-input` (keyboard + absolute tablet), and `virtio-snd` (44.1 kHz stereo S16_LE ALSA playback)
+  - CLINT (10 MHz wall-clock timer + software interrupts), PLIC (M/S contexts), dual NS16550A UARTs (`ttyS0` console + optional `ttyS1` host bridge), SiFive `syscon` poweroff/reboot
+  - Pure-Go Flattened Device Tree (DTB v17) generator with `/chosen/rng-seed` entropy injection
+  - Modern v2 VirtIO MMIO transport with `virtio-blk`, `virtio-input` (keyboard + absolute tablet), `virtio-snd` (44.1 kHz stereo S16_LE ALSA playback), `virtio-fs` (FUSE 7.31 live bidirectional DOM filesystem), and `virtio-net` (L2 Ethernet NIC)
   - `simple-framebuffer` (`simpledrm` `/dev/dri/card0` + `/dev/fb0`)
+- **Browser WebAssembly Target, WASM2WASM Dynamic JIT & Tailscale Bridge** (`cmd/riscv-wasm`, `cmd/ts-net-wasm`, `internal/riscv/wasmjit`):
+  - Pure-Go RV64IMAC-to-WebAssembly 1.0 dynamic JIT compiler emitting page-local WASM modules that share Go's `WebAssembly.Memory`, cache hot registers in `i64` locals, perform inline Bare/Sv39/Sv48 TLB lookups, and chain across pages via `cpu.itlb`
+  - Passes all 246/246 official `riscv-tests` under the WASM2WASM JIT (~70 MIPS on real Linux 6.18 userspace workloads, 4.4x faster than interpreted WASM)
+  - Tickless `NO_HZ_IDLE` 1.6 MB `web-linux` kernel + deadline-driven `WFI` sleep (`rvNextWakeupMs`) for ~0% idle CPU in a Web Worker, plus passwordless Dropbear SSH over `virtio-net`
+  - Standalone opt-in Tailscale WireGuard/DERP-over-WebSocket WASM engine (`cmd/ts-net-wasm`) bridging raw L2 Ethernet frames directly into Linux `eth0` with proxy-ARP and MagicDNS
 - **Native Host Window & Audio** (`internal/display`):
   - Pure-Go Ebitengine (`purego`/Metal/CoreAudio) 60 FPS framebuffer window with keyboard, absolute pointer, and live `virtio-snd` PCM playback
 
@@ -29,6 +34,11 @@ nix build .#desktop-disk -o result-desktop
 
 # Build emulator and boot the graphical RV64GC desktop
 ./scripts/run-desktop.sh
+
+# Build lean browser WASM bundle (OpenSBI + 1.6 MB tickless virtiofs/virtio-net Linux 6.18 + dropbear/busybox initramfs)
+nix build .#web-bundle -o result-web
+GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o go-riscv.wasm ./cmd/riscv-wasm
+(cd cmd/ts-net-wasm && GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o ts-net.wasm .)
 ```
 
 To run the official `riscv-tests` ISA suite:

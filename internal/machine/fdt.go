@@ -2,6 +2,7 @@ package machine
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/binary"
 )
 
@@ -146,6 +147,9 @@ type DTBConfig struct {
 	FBHeight uint32
 	FBStride uint32
 
+	// Optional second NS16550A UART at 0x1000_0100 (IRQ 11) for host DOM/shader bridge.
+	EnableDOMBridge bool
+
 	// VirtIO MMIO slots (each at Base with IRQ).
 	VirtIOSlots []VirtIOSlotDesc
 }
@@ -175,6 +179,10 @@ func BuildVirtDTB(cfg DTBConfig) []byte {
 	f.BeginNode("chosen")
 	if cfg.BootArgs != "" {
 		f.PropString("bootargs", cfg.BootArgs)
+	}
+	var rngSeed [32]byte
+	if _, err := rand.Read(rngSeed[:]); err == nil {
+		f.PropBytes("rng-seed", rngSeed[:])
 	}
 	f.PropString("stdout-path", "/soc/serial@10000000")
 	if cfg.InitrdEnd > cfg.InitrdStart {
@@ -290,7 +298,7 @@ func BuildVirtDTB(cfg DTBConfig) []byte {
 	f.PropU32("phandle", phandlePLIC)
 	f.EndNode()
 
-	// NS16550A UART
+	// NS16550A UART0 (console)
 	f.BeginNode("serial@10000000")
 	f.PropString("compatible", "ns16550a")
 	f.PropU64("reg", 0x1000_0000, 0x100)
@@ -298,6 +306,17 @@ func BuildVirtDTB(cfg DTBConfig) []byte {
 	f.PropU32("interrupt-parent", phandlePLIC)
 	f.PropU32("interrupts", 10)
 	f.EndNode()
+
+	// Optional NS16550A UART1 (host DOM/shader bridge -> /dev/ttyS1)
+	if cfg.EnableDOMBridge {
+		f.BeginNode("serial@10000100")
+		f.PropString("compatible", "ns16550a")
+		f.PropU64("reg", 0x1000_0100, 0x100)
+		f.PropU32("clock-frequency", 3_686_400)
+		f.PropU32("interrupt-parent", phandlePLIC)
+		f.PropU32("interrupts", 11)
+		f.EndNode()
+	}
 
 	// VirtIO MMIO devices
 	for _, slot := range cfg.VirtIOSlots {

@@ -29,33 +29,44 @@ const (
 
 // Config defines what images and hardware a Machine boots with.
 type Config struct {
-	RAMSize     uint64
-	OpenSBIPath string
-	KernelPath  string
-	InitrdPath  string
-	DiskPath    string
-	DiskRO      bool
-	BootArgs    string
-	SerialOut   io.Writer
-	FBWidth     uint32
-	FBHeight    uint32
-	EnableInput bool
-	EnableSound bool
+	RAMSize         uint64
+	OpenSBIPath     string
+	KernelPath      string
+	InitrdPath      string
+	OpenSBIBytes    []byte
+	KernelBytes     []byte
+	InitrdBytes     []byte
+	DiskPath        string
+	DiskRO          bool
+	BootArgs        string
+	SerialOut       io.Writer
+	EnableDOMBridge bool
+	DOMBridgeOut    io.Writer
+	DOMFS           *device.DOMFS
+	EnableNet       bool
+	NetTX           func([]byte)
+	FBWidth         uint32
+	FBHeight        uint32
+	EnableInput     bool
+	EnableSound     bool
 }
 
 // Machine ties together an RV64GC CPU, Bus, and QEMU-virt-compatible peripherals.
 type Machine struct {
-	Bus    *riscv.Bus
-	CPU    *riscv.CPU
-	Syscon *device.Syscon
-	CLINT  *device.CLINT
-	PLIC   *device.PLIC
-	UART   *device.UART16550
+	Bus     *riscv.Bus
+	CPU     *riscv.CPU
+	Syscon  *device.Syscon
+	CLINT   *device.CLINT
+	PLIC    *device.PLIC
+	UART    *device.UART16550
+	DOMUART *device.UART16550
 
 	Disk     *device.VirtIOMMIO
 	Keyboard *device.VirtIOMMIO
 	Tablet   *device.VirtIOMMIO
 	Sound    *device.VirtIOSnd
+	DOMFS    *device.DOMFS
+	Net      *device.VirtIONet
 	diskFile *os.File
 
 	FBAddr   uint64
@@ -89,13 +100,22 @@ func New(cfg Config) (*Machine, error) {
 	bus.AddDevice("plic", device.PLICBase, device.PLICSize, plic)
 	bus.AddDevice("uart0", device.UARTBase, device.UARTSize, uart)
 
+	var domUART *device.UART16550
+	if cfg.EnableDOMBridge {
+		domUART = device.NewUART16550(cfg.DOMBridgeOut, func(high bool) {
+			plic.SetSource(11, high)
+		})
+		bus.AddDevice("uart1", device.UARTBase+0x100, device.UARTSize, domUART)
+	}
+
 	m := &Machine{
-		Bus:    bus,
-		CPU:    cpu,
-		Syscon: syscon,
-		CLINT:  clint,
-		PLIC:   plic,
-		UART:   uart,
+		Bus:     bus,
+		CPU:     cpu,
+		Syscon:  syscon,
+		CLINT:   clint,
+		PLIC:    plic,
+		UART:    uart,
+		DOMUART: domUART,
 	}
 
 	var virtioSlots []VirtIOSlotDesc
@@ -144,15 +164,34 @@ func New(cfg Config) (*Machine, error) {
 		addVirtIO("virtio-snd", m.Sound)
 	}
 
+	if cfg.DOMFS != nil {
+		m.DOMFS = cfg.DOMFS
+		addVirtIO("virtio-fs", device.NewVirtIOFS("dom", cfg.DOMFS))
+	}
+
+	if cfg.EnableNet {
+		m.Net = device.NewVirtIONet([6]byte{}, cfg.NetTX)
+		mmio := addVirtIO("virtio-net", m.Net)
+		m.Net.Attach(mmio)
+	}
+
 	// Load OpenSBI firmware
-	if cfg.OpenSBIPath != "" {
+	if len(cfg.OpenSBIBytes) > 0 {
+		if err := loadBytesIntoRAM(bus, cfg.OpenSBIBytes, OpenSBIAddr); err != nil {
+			return nil, fmt.Errorf("load opensbi bytes: %w", err)
+		}
+	} else if cfg.OpenSBIPath != "" {
 		if _, err := loadFileIntoRAM(bus, cfg.OpenSBIPath, OpenSBIAddr); err != nil {
 			return nil, fmt.Errorf("load opensbi: %w", err)
 		}
 	}
 
 	// Load Linux kernel Image
-	if cfg.KernelPath != "" {
+	if len(cfg.KernelBytes) > 0 {
+		if err := loadBytesIntoRAM(bus, cfg.KernelBytes, KernelAddr); err != nil {
+			return nil, fmt.Errorf("load kernel bytes: %w", err)
+		}
+	} else if cfg.KernelPath != "" {
 		if _, err := loadFileIntoRAM(bus, cfg.KernelPath, KernelAddr); err != nil {
 			return nil, fmt.Errorf("load kernel: %w", err)
 		}
@@ -160,7 +199,13 @@ func New(cfg Config) (*Machine, error) {
 
 	// Load optional initramfs
 	var initrdStart, initrdEnd uint64
-	if cfg.InitrdPath != "" {
+	if len(cfg.InitrdBytes) > 0 {
+		if err := loadBytesIntoRAM(bus, cfg.InitrdBytes, InitrdAddr); err != nil {
+			return nil, fmt.Errorf("load initrd bytes: %w", err)
+		}
+		initrdStart = InitrdAddr
+		initrdEnd = InitrdAddr + uint64(len(cfg.InitrdBytes))
+	} else if cfg.InitrdPath != "" {
 		n, err := loadFileIntoRAM(bus, cfg.InitrdPath, InitrdAddr)
 		if err != nil {
 			return nil, fmt.Errorf("load initrd: %w", err)
@@ -181,16 +226,17 @@ func New(cfg Config) (*Machine, error) {
 	}
 
 	dtbBytes := BuildVirtDTB(DTBConfig{
-		RAMBase:     riscv.RAMBase,
-		RAMSize:     cfg.RAMSize,
-		BootArgs:    cfg.BootArgs,
-		InitrdStart: initrdStart,
-		InitrdEnd:   initrdEnd,
-		FBAddr:      m.FBAddr,
-		FBWidth:     m.FBWidth,
-		FBHeight:    m.FBHeight,
-		FBStride:    m.FBStride,
-		VirtIOSlots: virtioSlots,
+		RAMBase:         riscv.RAMBase,
+		RAMSize:         cfg.RAMSize,
+		BootArgs:        cfg.BootArgs,
+		InitrdStart:     initrdStart,
+		InitrdEnd:       initrdEnd,
+		FBAddr:          m.FBAddr,
+		FBWidth:         m.FBWidth,
+		FBHeight:        m.FBHeight,
+		FBStride:        m.FBStride,
+		EnableDOMBridge: cfg.EnableDOMBridge,
+		VirtIOSlots:     virtioSlots,
 	})
 
 	dtbSize := (uint64(len(dtbBytes)) + 0xfff) &^ 0xfff
@@ -259,6 +305,15 @@ func (m *Machine) Run(ctx context.Context) error {
 			time.Sleep(250 * time.Microsecond)
 		}
 	}
+}
+
+func loadBytesIntoRAM(bus *riscv.Bus, data []byte, addr uint64) error {
+	dst, ok := bus.RAMSlice(addr, uint64(len(data)))
+	if !ok {
+		return fmt.Errorf("buffer (%d bytes) at 0x%x exceeds RAM", len(data), addr)
+	}
+	copy(dst, data)
+	return nil
 }
 
 func loadFileIntoRAM(bus *riscv.Bus, path string, addr uint64) (int, error) {

@@ -34,6 +34,11 @@ func (c *CLINT) Time() uint64 {
 	return uint64(time.Since(c.start).Nanoseconds() / 100)
 }
 
+// Mtimecmp returns the current M-mode timer comparator value.
+func (c *CLINT) Mtimecmp() uint64 {
+	return c.mtimecmp
+}
+
 // Update refreshes the CPU's M-mode timer and software interrupt lines.
 func (c *CLINT) Update(cpu *riscv.CPU) {
 	cpu.SetIRQ(riscv.MIPMSIP, c.msip != 0)

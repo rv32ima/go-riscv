@@ -66,6 +66,9 @@ type CPU struct {
 	itlb   [tlbSize]tlbEntry
 	rtlb   [tlbSize]tlbEntry
 	wtlb   [tlbSize]tlbEntry
+
+	// Optional dynamic JIT backend (e.g., RV64GC -> WebAssembly in browser builds)
+	JIT JITBackend
 }
 
 // NewCPU initializes a new RV64GC hart in M-mode with PC at RAMBase.
@@ -99,19 +102,51 @@ const (
 
 // Run executes up to maxSteps instructions, stopping early if the hart enters WFI with no pending IRQ.
 func (c *CPU) Run(maxSteps int) (int, StepResult) {
-	for i := 0; i < maxSteps; i++ {
+	if c.JIT == nil {
+		for i := 0; i < maxSteps; i++ {
+			if c.WFI {
+				if (c.effectiveMIP() & c.Mie) == 0 {
+					return i, StepWFI
+				}
+				c.WFI = false
+			}
+			if (i & 63) == 0 {
+				c.checkInterrupts()
+			}
+			c.Step()
+		}
+		return maxSteps, StepOK
+	}
+
+	i := 0
+	nextIRQCheck := 0
+	for i < maxSteps {
 		if c.WFI {
 			if (c.effectiveMIP() & c.Mie) == 0 {
 				return i, StepWFI
 			}
 			c.WFI = false
 		}
-		if (i & 63) == 0 {
+		if i >= nextIRQCheck {
 			c.checkInterrupts()
+			nextIRQCheck = i + 64
+		}
+		rem := maxSteps - i
+		if rem > 16384 {
+			rem = 16384
+		}
+		if n := c.JIT.Exec(c, rem); n > 0 {
+			c.X[0] = 0
+			c.Instret += uint64(n)
+			c.Cycle += uint64(n)
+			i += n
+			nextIRQCheck = i // check interrupts right after a JIT chain
+			continue
 		}
 		c.Step()
+		i++
 	}
-	return maxSteps, StepOK
+	return i, StepOK
 }
 
 // CheckInterrupts delivers the highest-priority pending enabled interrupt if allowed.
@@ -716,6 +751,9 @@ func (c *CPU) Step() {
 		if funct3 != 0 && funct3 != 1 {
 			c.takeTrap(CauseIllegalInst, uint64(inst))
 			return
+		}
+		if funct3 == 1 && c.JIT != nil {
+			c.JIT.Flush()
 		}
 
 	case 0x43, 0x47, 0x4b, 0x4f: // FMADD, FMSUB, FNMSUB, FNMADD

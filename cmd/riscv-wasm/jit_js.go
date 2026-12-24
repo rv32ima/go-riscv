@@ -11,8 +11,8 @@ import (
 
 const (
 	jitHotThreshold = 32
-	jitMaxBlocks    = 1536
-	jitCacheSize    = 4096
+	jitMaxBlocks    = 4096
+	jitCacheSize    = 8192
 	jitCacheMask    = jitCacheSize - 1
 )
 

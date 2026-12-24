@@ -310,6 +310,47 @@ KCONF
           cp badapple $out/bin/badapple
         '';
       };
+      # Shareware DOOM Episode 1 (DOOM1.WAD) + doomgeneric cross-compiled for RV64GC over /dev/dom0!
+      doomGenericSrc = linuxPkgs.fetchFromGitHub {
+        owner = "ozkl";
+        repo = "doomgeneric";
+        rev = "e257a09527062bfb986b6e5e0780839b6cbd5b71";
+        hash = "sha256-A25lWVT5YBFXmMB1EP91ntLvOW9UkeN9vUwopKpJHY4=";
+      };
+      doomSharewareZip = linuxPkgs.fetchurl {
+        name = "doom-shareware.zip";
+        url = "https://archive.org/download/DoomsharewareEpisode/doom.ZIP";
+        hash = "sha256-VWCzzxYLVyniZRoMV254mMs0zL9G/Ailyvxw5+BzbGA=";
+      };
+      doomSharewareWad = linuxPkgs.runCommand "doom1-shareware-wad" {
+        nativeBuildInputs = [ linuxPkgs.unzip ];
+      } ''
+        mkdir -p $out/share/doom
+        unzip -p ${doomSharewareZip} DOOM1.WAD > $out/share/doom/doom1.wad
+      '';
+      rv64Doom = rv64Linux.stdenv.mkDerivation {
+        pname = "go-riscv-doom-vdom";
+        version = "1.0.0";
+        src = doomGenericSrc;
+        patchPhase = ''
+          cd doomgeneric
+          # Remove SDL_mixer include when FEATURE_SOUND is used with our custom DG_sound_module
+          substituteInPlace i_sound.c --replace-fail '#include <SDL_mixer.h>' '/* custom /dev/dom0 PCM mixer */'
+          cp ${./apps/doomgeneric_vdom.c} doomgeneric_vdom.c
+        '';
+        buildPhase = ''
+          SRCS="dummy.c am_map.c doomdef.c doomstat.c dstrings.c d_event.c d_items.c d_iwad.c d_loop.c d_main.c d_mode.c d_net.c f_finale.c f_wipe.c g_game.c hu_lib.c hu_stuff.c info.c i_cdmus.c i_endoom.c i_joystick.c i_scale.c i_sound.c i_system.c i_timer.c memio.c m_argv.c m_bbox.c m_cheat.c m_config.c m_controls.c m_fixed.c m_menu.c m_misc.c m_random.c p_ceilng.c p_doors.c p_enemy.c p_floor.c p_inter.c p_lights.c p_map.c p_maputl.c p_mobj.c p_plats.c p_pspr.c p_saveg.c p_setup.c p_sight.c p_spec.c p_switch.c p_telept.c p_tick.c p_user.c r_bsp.c r_data.c r_draw.c r_main.c r_plane.c r_segs.c r_sky.c r_things.c sha1.c sounds.c statdump.c st_lib.c st_stuff.c s_sound.c tables.c v_video.c wi_stuff.c w_checksum.c w_file.c w_main.c w_wad.c z_zone.c w_file_stdc.c i_input.c i_video.c doomgeneric.c doomgeneric_vdom.c"
+          $CC -O3 -std=gnu11 -Wno-unused-result -Wno-format-truncation -Wno-array-bounds \
+            -DNORMALUNIX -DLINUX -D_DEFAULT_SOURCE \
+            -DDOOMGENERIC_RESX=320 -DDOOMGENERIC_RESY=200 -DCMAP256 -DFEATURE_SOUND \
+            $SRCS -lm -o doom
+          $STRIP doom
+        '';
+        installPhase = ''
+          mkdir -p $out/bin
+          cp doom $out/bin/doom
+        '';
+      };
       badAppleWebData = linuxPkgs.runCommand "go-riscv-badapple-web-data" {
         nativeBuildInputs = [
           linuxPkgs.ffmpeg-headless
@@ -323,7 +364,7 @@ KCONF
           | python3 ${./guest/badapple/encode_adpcm.py} 22050 735 $out/share/badapple/badapple.adpcm
       '';
       initramfsClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox ]; };
-      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry rv64BadApple ]; };
+      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry rv64BadApple rv64Doom ]; };
       initramfsPkg = linuxPkgs.runCommand "go-riscv-initramfs" {
         nativeBuildInputs = [
           linuxPkgs.cpio
@@ -903,9 +944,11 @@ EOF
 
         ln -s ${rv64WannaCry}/bin/wannacry root/bin/wannacry
         ln -s ${rv64BadApple}/bin/badapple root/bin/badapple
-        mkdir -p root/usr/share/badapple
+        ln -s ${rv64Doom}/bin/doom root/bin/doom
+        mkdir -p root/usr/share/badapple root/usr/share/doom
         cp ${badAppleWebData}/share/badapple/badapple.bin root/usr/share/badapple/badapple.bin
         cp ${badAppleWebData}/share/badapple/badapple.adpcm root/usr/share/badapple/badapple.adpcm
+        cp ${doomSharewareWad}/share/doom/doom1.wad root/usr/share/doom/doom1.wad
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh
@@ -1357,7 +1400,7 @@ neofetch
 echo ""
 echo "welcome to real RV64GC Linux 6.18 running inside your browser!!"
 echo "virtiofs /dom + custom virtio-dom Preact VDOM bridge at /dev/dom0 — try:"
-echo "  badapple  |  wannacry  |  counter  |  procmon  |  synth  |  vdom help"
+echo "  doom  |  badapple  |  wannacry  |  counter  |  procmon  |  synth  |  vdom help"
 echo "  ls /dom   |  echo '#bd93f9' > /dom/theme/accent"
 echo "  cat /usr/share/shaders/acid.glsl > /dom/shader/frag.glsl"
 echo ""

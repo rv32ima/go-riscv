@@ -282,8 +282,22 @@ KCONF
                            'login_alloc_entry(chansess->pid, ses.authstate.pw_name,'
         '';
       });
+      # Full /dev/dom0 (virtio-dom) Preact VDOM-over-wire WannaCry 5-window demo compiled to RV64GC!
+      rv64WannaCry = rv64Linux.stdenv.mkDerivation {
+        pname = "go-riscv-wannacry";
+        version = "1.0.0";
+        dontUnpack = true;
+        buildPhase = ''
+          $CC -O2 -Wall -Wextra -o wannacry ${./apps/wannacry.c}
+          $STRIP wannacry
+        '';
+        installPhase = ''
+          mkdir -p $out/bin
+          cp wannacry $out/bin/wannacry
+        '';
+      };
       initramfsClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox ]; };
-      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear ]; };
+      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry ]; };
       initramfsPkg = linuxPkgs.runCommand "go-riscv-initramfs" {
         nativeBuildInputs = [
           linuxPkgs.cpio
@@ -861,26 +875,7 @@ esac
 EOF
         chmod +x root/bin/dom
 
-        cat > root/bin/wannacry << 'EOF'
-#!/bin/sh
-printf '\033[38;2;255;60;95m[*] virtiofs: dom mounted rw at /dom (FOPEN_DIRECT_IO)\033[0m\n'
-printf '[*] checking DNS killswitch iuqerfsodp9ifjaposdfjhgosurijfaewrwergwea.com -> NXDOMAIN\n'
-sleep 1
-printf '\033[38;2;255;180;70m[!] guest uid 0 has rw access to /dom/shader/frag.glsl and /dom/windows/\033[0m\n'
-printf '\033[38;2;255;42;85m[!] writing payload to /dom/shader/frag.glsl and /dom/wannacry\033[0m\n'
-
-cat /usr/share/shaders/wannacry.glsl > /dom/shader/frag.glsl
-echo 0.95 > /dom/shader/glitch
-echo '#ff2a55' > /dom/theme/accent
-echo '#150308' > /dom/theme/bg
-echo 'Wana Decrypt0r 2.0 // catmod.ing' > /dom/title
-echo 1 > /dom/wannacry
-echo 12 > /dom/shimeji/count
-
-printf '[+] /dom/wannacry = 1\n'
-printf '\033[38;2;91;206;250m[i] run `killswitch` or `echo 0 > /dom/wannacry` to restore host state\033[0m\n'
-EOF
-        chmod +x root/bin/wannacry
+        ln -s ${rv64WannaCry}/bin/wannacry root/bin/wannacry
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh
@@ -888,14 +883,20 @@ printf '\033[38;2;91;206;250m[*] registering sinkhole iuqerfsodp9ifjaposdfjhgosu
 printf ';; ->>HEADER<<- opcode: QUERY, status: NOERROR\n'
 printf ';; ANSWER SECTION:\n'
 printf 'iuqerfsodp9ifjaposdfjhgosurijfaewrwergwea.com. 300 IN A 100.64.0.1\n'
-echo 0 > /dom/wannacry
+if [ -r /tmp/wannacry.pid ]; then
+  wpid=$(cat /tmp/wannacry.pid 2>/dev/null)
+  if [ -n "$wpid" ] && kill -TERM "$wpid" 2>/dev/null; then
+    printf '\033[38;2;80;250;123m[+] sent SIGTERM to /bin/wannacry (pid %s) — virtio_dom unmounting windows!\033[0m\n' "$wpid"
+    exit 0
+  fi
+fi
 echo kitty > /dom/shader/preset
 echo 0.14 > /dom/shader/glitch
 echo '#F5A9B8' > /dom/theme/accent
 echo '#0d0d0f' > /dom/theme/bg
 echo 'catmod.ing' > /dom/title
 echo 2 > /dom/shimeji/count
-printf '\033[38;2;80;250;123m[+] sinkhole active — /dom/wannacry cleared and host state restored.\033[0m\n'
+printf '\033[38;2;80;250;123m[+] sinkhole active — host state restored.\033[0m\n'
 EOF
         chmod +x root/bin/killswitch
 

@@ -1067,15 +1067,16 @@ case "$cmd" in
     ;;
   *)
     cat << 'HELP'
-usage: vdom <send|close|audio|query>
+usage: vdom <send|close|audio|query|fetch>
   vdom send '<json>'             write one ndjson frame to /dev/dom0
   vdom close [id]                unmount a surface (or all)
   vdom audio <hz> [dur] [wave]   play a synth tone
   vdom query                     print desktop state json
+  vdom fetch <asset>             fetch on-demand blob into /dom/assets/
 
-apps using /dev/dom0:
-  doom       shareware episode 1 (320x200 cmap256 + 11khz sfx)
-  badapple   320x240@30 rle + 22khz adpcm
+apps over /dev/dom0 (multi-instance safe; media lazy-loads into /dom/assets):
+  doom       shareware episode 1 (320x200 cmap256 + 11khz stereo sfx)
+  badapple   320x240@30 rle + 22khz adpcm + pcm oscilloscope
   wannacry   multi-window takeover
   procmon    /proc monitor with kill
   synth      8-key webaudio synth

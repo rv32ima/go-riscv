@@ -41,7 +41,6 @@ const domFSReadme = `catmod.ing /dom (virtiofs)
 live mirror of the browser page. writes update the page immediately.
 
   /dom/title              document.title
-  /dom/wannacry           0 or 1
   /dom/calm               0 or 1 (reduced motion)
   /dom/theme/accent       css --accent hex color
   /dom/theme/bg           css --bg hex color
@@ -54,7 +53,7 @@ live mirror of the browser page. writes update the page immediately.
   /dom/shader/frag.glsl   webgl2 glsl es 3.00 fragment shader
   /dom/shimeji/count      desktop pets (0..32)
   /dom/windows/<name>     live windows (ls, cat, echo > new, rm)
-  /dom/assets/<name>      on-demand cached blobs (fetched via /dev/dom0)
+  /dom/assets/<name>      lazy-loaded app blobs (fetched on demand via /dev/dom0)
 `
 
 type domAsset struct {

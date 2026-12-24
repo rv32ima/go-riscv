@@ -58,7 +58,7 @@ static int g_win_h = 468;
 static bool g_muted = false;
 static bool g_pixelated = true;
 static bool g_palette_sent = false;
-static char g_title[128] = "DOOM // RV64GC /dev/dom0";
+static char g_title[128] = "doom";
 
 static unsigned short g_keyq[KEYQUEUE_SIZE];
 static unsigned int g_keyq_w = 0;
@@ -551,8 +551,7 @@ void DG_Init(void) {
         exit(1);
     }
 
-    printf("\033[38;2;255;59;92m[*] DOOM (shareware E1) running in RV64GC Linux over /dev/dom0!\033[0m\n");
-    printf("    320x200 CMAP256 binary blit + stereo 11kHz SFX · WASD/arrows · click/Ctrl fire · Space/E use\n");
+    printf("doom: 320x200 cmap256 + 11khz sfx -> /dev/dom0 (wasd/arrows, click/ctrl fire, space/e use)\n");
     fflush(stdout);
 
     render_chrome(true);
@@ -590,7 +589,6 @@ void DG_DrawFrame(void) {
         send_audio_ctrl(0);
         close(g_vdom_fd);
         g_vdom_fd = -1;
-        printf("\033[38;2;80;250;123m[+] doom exited cleanly.\033[0m\n");
         exit(0);
     }
 

@@ -372,61 +372,61 @@ static void init_app(app_t *a, int vp_w, int vp_h) {
     a->lose_left  = 6 * 86400 + 23 * 3600 + 59 * 60 + 47;
     a->enc_count = 1;
     a->file_idx = 1;
-    snprintf(a->enc_log[0], sizeof(a->enc_log[0]), "[!] virtio_dom: /dev/dom0 attached (DeviceID 0x444f)");
-    snprintf(a->enc_log[1], sizeof(a->enc_log[1]), "[!] browser Preact VDOM root reachable from guest PID %d", (int)getpid());
-    snprintf(a->enc_log[2], sizeof(a->enc_log[2]), "[+] encrypted %s", FAKE_FILES[0]);
+    snprintf(a->enc_log[0], sizeof(a->enc_log[0]), "[!] attached /dev/dom0 (pid %d)", (int)getpid());
+    snprintf(a->enc_log[1], sizeof(a->enc_log[1]), "[!] walking /dom and /home/ellie");
+    snprintf(a->enc_log[2], sizeof(a->enc_log[2]), "[+] %s", FAKE_FILES[0]);
     a->enc_log_n = 3;
 
     /* Channels */
     a->chans[0].name = "#t4t-net";
-    a->chans[0].topic = "t4t.net // AS215360 · please stop mounting host DOM rw into guest VMs";
+    a->chans[0].topic = "AS215360 · please stop mounting /dom rw";
     a->chans[0].users[0][0] = "@"; a->chans[0].users[0][1] = "ellie";        a->chans[0].users[0][2] = "#f5a9b8";
     a->chans[0].users[1][0] = "+"; a->chans[0].users[1][1] = "luna";         a->chans[0].users[1][2] = "#5bcefa";
     a->chans[0].users[2][0] = "+"; a->chans[0].users[2][1] = "kittydigital"; a->chans[0].users[2][2] = "#bd93f9";
     a->chans[0].users[3][0] = "";  a->chans[0].users[3][1] = "virtio_dom";   a->chans[0].users[3][2] = "#ff5555";
     a->chans[0].users[4][0] = "";  a->chans[0].users[4][1] = "psychoboost";  a->chans[0].users[4][2] = "#50fa7b";
     a->chans[0].num_users = 5;
-    irc_push(&a->chans[0], true, "*", "#8be9fd", "Now talking on #t4t-net (irc.t4t.net:6697 TLS)", true);
-    irc_push(&a->chans[0], true, "ellie", "#f5a9b8", "wait did the riscv guest just take over the DOM through /dev/dom0", false);
-    irc_push(&a->chans[0], true, "luna", "#5bcefa", "yeah virtio_dom is streaming full Preact VDOM trees from Linux", false);
+    irc_push(&a->chans[0], true, "*", "#8be9fd", "Now talking on #t4t-net (irc.t4t.net:6697)", true);
+    irc_push(&a->chans[0], true, "ellie", "#f5a9b8", "wait why is my wallpaper red", false);
+    irc_push(&a->chans[0], true, "luna", "#5bcefa", "looks like something opened /dev/dom0 as root", false);
 
-    a->chans[1].name = "#nix-crimes";
-    a->chans[1].topic = "nix flakes, cross-compilation, and questionable overlays";
+    a->chans[1].name = "#nix";
+    a->chans[1].topic = "flakes, cross builds, broken overlays";
     a->chans[1].users[0][0] = "@"; a->chans[1].users[0][1] = "ellie";       a->chans[1].users[0][2] = "#f5a9b8";
     a->chans[1].users[1][0] = "+"; a->chans[1].users[1][1] = "luna";        a->chans[1].users[1][2] = "#5bcefa";
     a->chans[1].users[2][0] = "";  a->chans[1].users[2][1] = "psychoboost"; a->chans[1].users[2][2] = "#50fa7b";
     a->chans[1].users[3][0] = "";  a->chans[1].users[3][1] = "nixbld";      a->chans[1].users[3][2] = "#ffb86c";
     a->chans[1].num_users = 4;
-    irc_push(&a->chans[1], true, "*", "#8be9fd", "Topic: nix flakes, cross-compilation, and questionable overlays", true);
-    irc_push(&a->chans[1], true, "ellie", "#f5a9b8", "cross-compiling virtio_dom.c for linux 6.18.68 took 31s on psychoboost", false);
-    irc_push(&a->chans[1], true, "psychoboost", "#50fa7b", "built go-riscv-linux-web-6.18.68 (1.7 MB Image.gz, CONFIG_VIRTIO_DOM=y)", false);
-    irc_push(&a->chans[1], true, "luna", "#5bcefa", "and this whole wannacry cascade is a compiled rv64gc ELF in initramfs", false);
+    irc_push(&a->chans[1], true, "*", "#8be9fd", "Topic: flakes, cross builds, broken overlays", true);
+    irc_push(&a->chans[1], true, "ellie", "#f5a9b8", "did nix flake update break cross again", false);
+    irc_push(&a->chans[1], true, "psychoboost", "#50fa7b", "finished Image.gz (1.7 MB) in 31s", false);
+    irc_push(&a->chans[1], true, "luna", "#5bcefa", "miracles happen", false);
     a->chans[1].unread = 2;
 
     a->chans[2].name = "#shaders";
-    a->chans[2].topic = "WebGL2 GLSL ES 3.00 · live reload via /dev/dom0";
+    a->chans[2].topic = "webgl2 / glsl es 3.00";
     a->chans[2].users[0][0] = "@"; a->chans[2].users[0][1] = "ellie";        a->chans[2].users[0][2] = "#f5a9b8";
     a->chans[2].users[1][0] = "+"; a->chans[2].users[1][1] = "luna";         a->chans[2].users[1][2] = "#5bcefa";
     a->chans[2].users[2][0] = "";  a->chans[2].users[2][1] = "glslc";        a->chans[2].users[2][2] = "#bd93f9";
     a->chans[2].users[3][0] = "";  a->chans[2].users[3][1] = "webgl2";       a->chans[2].users[3][2] = "#50fa7b";
     a->chans[2].num_users = 4;
-    irc_push(&a->chans[2], true, "*", "#8be9fd", "Topic: WebGL2 GLSL ES 3.00 · live reload via /dev/dom0", true);
-    irc_push(&a->chans[2], true, "kittydigital", "#bd93f9", "wait the crimson glitch shader came straight out of /bin/wannacry?", false);
-    irc_push(&a->chans[2], true, "luna", "#5bcefa", "yep zero hardcoded wannacry code left in the browser bundle!!", false);
-    irc_push(&a->chans[2], true, "glslc", "#50fa7b", "program linked (0 errors) · 60.0 fps", false);
+    irc_push(&a->chans[2], true, "*", "#8be9fd", "Topic: webgl2 / glsl es 3.00", true);
+    irc_push(&a->chans[2], true, "kittydigital", "#bd93f9", "who pushed a raw frag shader over /dev/dom0", false);
+    irc_push(&a->chans[2], true, "glslc", "#50fa7b", "linked (0 errors)", false);
+    irc_push(&a->chans[2], true, "luna", "#5bcefa", "at least it compiled", false);
     a->chans[2].unread = 1;
 
     a->chans[3].name = "#go-riscv";
-    a->chans[3].topic = "RV64GC in Go -> WASM2WASM JIT · 246/246 riscv-tests · virtio-dom";
+    a->chans[3].topic = "rv64gc · wasm2wasm jit · 246/246 riscv-tests";
     a->chans[3].users[0][0] = "@"; a->chans[3].users[0][1] = "ellie";      a->chans[3].users[0][2] = "#f5a9b8";
     a->chans[3].users[1][0] = "+"; a->chans[3].users[1][1] = "luna";       a->chans[3].users[1][2] = "#5bcefa";
     a->chans[3].users[2][0] = "";  a->chans[3].users[2][1] = "virtio_dom"; a->chans[3].users[2][2] = "#ff5555";
     a->chans[3].users[3][0] = "";  a->chans[3].users[3][1] = "clint";      a->chans[3].users[3][2] = "#8be9fd";
     a->chans[3].num_users = 4;
-    irc_push(&a->chans[3], true, "*", "#8be9fd", "Topic: RV64GC -> WASM2WASM JIT · 246/246 riscv-tests · virtio-dom", true);
-    irc_push(&a->chans[3], true, "luna", "#5bcefa", "poll() on /dev/dom0 wakes from WFI in under 1ms on click!!", false);
-    irc_push(&a->chans[3], true, "virtio_dom", "#ff5555", "registered /dev/dom0 (DeviceID 0x444f, per-fd client_id mux)", false);
-    irc_push(&a->chans[3], true, "clint", "#8be9fd", "NO_HZ_IDLE active · sleeping until next timercmp (0.0% idle CPU)", false);
+    irc_push(&a->chans[3], true, "*", "#8be9fd", "Topic: rv64gc · wasm2wasm jit · 246/246 riscv-tests", true);
+    irc_push(&a->chans[3], true, "virtio_dom", "#ff5555", "probed /dev/dom0 (0x444f)", false);
+    irc_push(&a->chans[3], true, "clint", "#8be9fd", "NO_HZ_IDLE active", false);
+    irc_push(&a->chans[3], true, "luna", "#5bcefa", "zero cpu while idle, wakes on PLIC irq", false);
     a->chans[3].unread = 3;
 
     a->chans[4].name = "luna";
@@ -435,8 +435,8 @@ static void init_app(app_t *a, int vp_w, int vp_h) {
     a->chans[4].users[1][0] = "+"; a->chans[4].users[1][1] = "luna";  a->chans[4].users[1][2] = "#5bcefa";
     a->chans[4].num_users = 2;
     irc_push(&a->chans[4], true, "*", "#8be9fd", "Query opened with luna (~luna@t4t.net)", true);
-    irc_push(&a->chans[4], true, "luna", "#5bcefa", "hey, /bin/wannacry is driving all 5 windows live over /dev/dom0", false);
-    irc_push(&a->chans[4], true, "luna", "#5bcefa", "type \"killswitch\" here, hit Ctrl-C, or run `killswitch` to stop it", false);
+    irc_push(&a->chans[4], true, "luna", "#5bcefa", "found the beacon domain in strings /bin/wannacry", false);
+    irc_push(&a->chans[4], true, "luna", "#5bcefa", "type \"killswitch\" here or hit ctrl-c in ttyS0 to clear it", false);
     a->chans[4].unread = 1;
 
     /* CUPS */
@@ -522,8 +522,8 @@ static void render_main_window(int fd, const app_t *a, bool include_pos) {
     jb_str(&j, "   .----.\n  / .--. \\\n | | /\\ | |\n_|_|_\\/_|_|_\n|   LOCK   |\n|  WNCRY   |\n'----------'");
     jb_raw(&j, "]},{\"t\":\"div\",\"c\":[");
     jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"wc-title\"},\"c\":[\"Ooops, your important files are encrypted!\"]},");
-    jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"wc-sub\"},\"c\":[\"driven live from RV64GC Linux over /dev/dom0 (virtio-dom)\"]},");
-    jb_printf(&j, "{\"t\":\"div\",\"p\":{\"className\":\"wc-meta\"},\"c\":[\"files encrypted: \",{\"t\":\"strong\",\"c\":[\"%d\"]},\" · pid: \",{\"t\":\"strong\",\"c\":[\"%d\"]}]}", a->enc_count * 37, (int)getpid());
+    jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"wc-sub\"},\"c\":[\"catmod.ing · /dev/dom0\"]},");
+    jb_printf(&j, "{\"t\":\"div\",\"p\":{\"className\":\"wc-meta\"},\"c\":[\"files: \",{\"t\":\"strong\",\"c\":[\"%d\"]},\" · pid: \",{\"t\":\"strong\",\"c\":[\"%d\"]}]}", a->enc_count * 37, (int)getpid());
     jb_raw(&j, "]}]},");
 
     /* Grid: timers + ransom paper */
@@ -535,9 +535,9 @@ static void render_main_window(int fd, const app_t *a, bool include_pos) {
 
     jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"wc-paper\"},\"c\":[");
     jb_raw(&j, "{\"t\":\"p\",\"c\":[{\"t\":\"strong\",\"c\":[\"What Happened to My Computer?\"]}]},");
-    jb_raw(&j, "{\"t\":\"p\",\"c\":[\"Your documents, shader state, and active Preact DOM nodes are being driven by an RV64GC Linux binary over \",{\"t\":\"code\",\"c\":[\"/dev/dom0\"]},\" (custom \",{\"t\":\"code\",\"c\":[\"virtio_dom.c\"]},\" kernel driver).\"]},");
+    jb_raw(&j, "{\"t\":\"p\",\"c\":[\"Your documents, shader state, and browser windows have been encrypted from guest pid \",{\"t\":\"code\",\"c\":[\"/dev/dom0\"]},\".\"]},");
     jb_raw(&j, "{\"t\":\"p\",\"c\":[{\"t\":\"strong\",\"c\":[\"Can I Recover My Files?\"]}]},");
-    jb_raw(&j, "{\"t\":\"p\",\"c\":[\"Register the sinkhole domain below, type \",{\"t\":\"code\",\"c\":[\"killswitch\"]},\" in KiwiIRC, or hit \",{\"t\":\"code\",\"c\":[\"Ctrl-C\"]},\" / run \",{\"t\":\"code\",\"c\":[\"killswitch\"]},\" in Linux to unmount everything cleanly.\"]},");
+    jb_raw(&j, "{\"t\":\"p\",\"c\":[\"Sure. Sinkhole the domain below, type \",{\"t\":\"code\",\"c\":[\"killswitch\"]},\" in KiwiIRC, or hit \",{\"t\":\"code\",\"c\":[\"Ctrl-C\"]},\" in \",{\"t\":\"code\",\"c\":[\"ttyS0\"]},\".\"]},");
     jb_raw(&j, "{\"t\":\"pre\",\"p\":{\"className\":\"wc-log\"},\"c\":["); jb_str(&j, logbuf); jb_raw(&j, "]}");
     jb_raw(&j, "]}]},");
 
@@ -927,9 +927,9 @@ static void handle_event(int fd, app_t *a, const char *line) {
                 return;
             }
             if (a->active_chan == 4) {
-                irc_push(ch, true, "luna", "#5bcefa", "say \"killswitch\" here anytime and i will shut /bin/wannacry down :3", false);
+                irc_push(ch, true, "luna", "#5bcefa", "type \"killswitch\" whenever you want me to sinkhole it", false);
             } else if (a->active_chan == 0) {
-                irc_push(ch, true, "luna", "#5bcefa", "still running live from /dev/dom0 — type \"killswitch\" to restore!", false);
+                irc_push(ch, true, "luna", "#5bcefa", "type \"killswitch\" or hit ctrl-c in ttyS0", false);
             }
             render_irc_window(fd, a, false);
         }
@@ -1007,8 +1007,7 @@ int main(void) {
     app_t app;
     init_app(&app, vp_w, vp_h);
 
-    printf("[wannacry] driving full 5-window Preact takeover over /dev/dom0 (pid %d)\n", (int)getpid());
-    printf("[wannacry] press Ctrl-C, type \"killswitch\" in KiwiIRC, or run `killswitch` to restore\n");
+    printf("wannacry: pid %d attached to /dev/dom0 (ctrl-c or killswitch to exit)\n", (int)getpid());
     fflush(stdout);
 
     start_takeover(fd);

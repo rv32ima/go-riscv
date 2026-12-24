@@ -697,9 +697,9 @@ export PS1='root@catmod.ing:\w# '
 export TERM="''${TERM:-xterm-256color}"
 EOF
         cat > root/etc/dropbear/banner << 'EOF'
-  /\_/\   catmod.ing // RV64GC Linux 6.18 (in-browser WASM)
- ( o.o )  mounted live browser DOM via virtiofs at /dom :3
-  > ^ <   try: ls /dom  |  rave  |  matrix  |  neofetch
+  /\_/\   catmod.ing (rv64gc linux 6.18)
+ ( o.o )  /dom (virtiofs) · /dev/dom0 (virtio-dom)
+  > ^ <   doom  badapple  wannacry  procmon  synth  neofetch
 
 EOF
 
@@ -923,20 +923,19 @@ case "$cmd" in
     ;;
   calm)
     printf '{"op":"calm"}\n' > "$DEV"
-    echo "dom: restored calm state :3"
+    echo "dom: reset"
     ;;
   *)
-    echo "dom - control the live catmod.ing webpage from RV64GC Linux!!"
-    echo "  dom theme <#accent> [#bg]          re-theme CSS colors"
-    echo "  dom shader <glitch|warp|scanlines|speed|hue> <0..1>"
-    echo "  dom shader preset <kitty|acid|crt|calm>"
-    echo "  dom frag /usr/share/shaders/acid.glsl  hot-reload live WebGL2 shader"
-    echo "  dom shimeji <add|multiply|clear> [n]   spawn desktop kitties/puppies"
-    echo "  dom win <title> <body...>          spawn a real HTML window"
-    echo "  dom alert <title> <body...>        pop a retro alert dialog"
-    echo "  dom title <text>                   rename the webpage"
-    echo "  dom calm                           reset chaos"
-    echo "  wannacry / killswitch              >w<"
+    echo "usage: dom <command>"
+    echo "  theme <#accent> [#bg]          set css theme colors"
+    echo "  shader <key> <0..1>            glitch|warp|scanlines|speed|hue"
+    echo "  shader preset <name>           kitty|acid|crt|calm"
+    echo "  frag <path.glsl>               load fragment shader"
+    echo "  shimeji <add|multiply|clear>   manage desktop pets"
+    echo "  win <title> <body...>          spawn window"
+    echo "  alert <title> <body...>        spawn alert"
+    echo "  title <text>                   set page title"
+    echo "  calm                           reset state"
     ;;
 esac
 EOF
@@ -952,14 +951,12 @@ EOF
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh
-printf '\033[38;2;91;206;250m[*] registering sinkhole iuqerfsodp9ifjaposdfjhgosurijfaewrwergwea.com ($10.69)...\033[0m\n'
-printf ';; ->>HEADER<<- opcode: QUERY, status: NOERROR\n'
 printf ';; ANSWER SECTION:\n'
 printf 'iuqerfsodp9ifjaposdfjhgosurijfaewrwergwea.com. 300 IN A 100.64.0.1\n'
 if [ -r /tmp/wannacry.pid ]; then
   wpid=$(cat /tmp/wannacry.pid 2>/dev/null)
   if [ -n "$wpid" ] && kill -TERM "$wpid" 2>/dev/null; then
-    printf '\033[38;2;80;250;123m[+] sent SIGTERM to /bin/wannacry (pid %s) — virtio_dom unmounting windows!\033[0m\n' "$wpid"
+    printf 'killswitch: sent SIGTERM to wannacry (pid %s)\n' "$wpid"
     exit 0
   fi
 fi
@@ -969,34 +966,32 @@ echo '#F5A9B8' > /dom/theme/accent
 echo '#0d0d0f' > /dom/theme/bg
 echo 'catmod.ing' > /dom/title
 echo 2 > /dom/shimeji/count
-printf '\033[38;2;80;250;123m[+] sinkhole active — host state restored.\033[0m\n'
+printf 'killswitch: restored defaults\n'
 EOF
         chmod +x root/bin/killswitch
 
         cat > root/bin/rave << 'EOF'
 #!/bin/sh
-printf '\033[38;2;245;169;184m[*] launching /dom virtiofs rave demo (kaleidoscope + palette cycle)!!\033[0m\n'
 cat /usr/share/shaders/rave.glsl > /dom/shader/frag.glsl
 echo 0.85 > /dom/shader/speed
 echo 10 > /dom/shimeji/count
-echo 'catmod.ing // RAVE MODE' > /dom/title
+echo 'catmod.ing // rave' > /dom/title
 for col in '#ff79c6' '#5bcefa' '#bd93f9' '#50fa7b' '#ffb86c' '#F5A9B8'; do
   echo "$col" > /dom/theme/accent
   sleep 1
 done
 echo 'catmod.ing' > /dom/title
-printf '\033[38;2;91;206;250m[+] rave cycle done!! (run `echo kitty > /dom/shader/preset` anytime to reset)\033[0m\n'
+printf 'rave: done (echo kitty > /dom/shader/preset to reset)\n'
 EOF
         chmod +x root/bin/rave
 
         cat > root/bin/matrix << 'EOF'
 #!/bin/sh
-printf '\033[38;2;80;250;123m[*] entering the matrix via /dom/shader/frag.glsl...\033[0m\n'
 cat /usr/share/shaders/matrix.glsl > /dom/shader/frag.glsl
 echo '#00ff88' > /dom/theme/accent
 echo '#020b05' > /dom/theme/bg
 echo 'catmod.ing // matrix' > /dom/title
-printf '\033[38;2;80;250;123m[+] follow the white kitty :3 (run `killswitch` to restore pink)\033[0m\n'
+printf 'matrix: loaded (run killswitch to reset)\n'
 EOF
         chmod +x root/bin/matrix
 
@@ -1016,7 +1011,7 @@ ip link set eth0 up
 ip route replace 100.64.0.0/10 dev eth0
 ip route replace default dev eth0
 printf 'nameserver %s\n' "$dns" > /etc/resolv.conf
-printf '\033[38;2;80;250;123m[tailscale] eth0 UP -> %s (MagicDNS %s)!!\033[0m\n' "$ipaddr" "$dns"
+printf 'tailscale: eth0 up %s (dns %s)\n' "$ipaddr" "$dns"
 EOF
         chmod +x root/bin/ts-up
 
@@ -1065,24 +1060,25 @@ case "$cmd" in
     ;;
   *)
     cat << 'HELP'
-vdom - Preact VDOM-over-wire helper for /dev/dom0 (virtio-dom)
+usage: vdom <send|close|audio|query>
+  vdom send '<json>'             write one ndjson frame to /dev/dom0
+  vdom close [id]                unmount a surface (or all)
+  vdom audio <hz> [dur] [wave]   play a synth tone
+  vdom query                     print desktop state json
 
-commands:
-  vdom send '<json>'               write one VDOM message to /dev/dom0
-  vdom close [surface-id]          unmount a surface (or all)
-  vdom audio <hz> [dur] [wave]     play a WebAudio synth note
-  vdom query                       print live browser desktop state JSON
+apps using /dev/dom0:
+  doom       shareware episode 1 (320x200 cmap256 + 11khz sfx)
+  badapple   320x240@30 rle + 22khz adpcm
+  wannacry   multi-window takeover
+  procmon    /proc monitor with kill
+  synth      8-key webaudio synth
+  counter    minimal sh template
 
-interactive demos (open /dev/dom0, read events, Ctrl-C auto-unmounts!):
-  counter                          tiny 40-line bash Preact counter template
-  procmon                          live RISC-V /proc monitor w/ clickable kill
-  synth                            8-key WebAudio acid synth driven by bash
-
-vnode schema:
+schema:
   {"op":"mount","id":"hi","title":"hi","persist":true,
-   "tree":{"t":"div","c":["hello ",{"t":"button","p":{"onClick":"go"},"c":["click"]}]}}
-  targets: "window" (default) | "overlay" | "replace:<winId>"
-  components: PixelCat, Sparkline, MeterBar, Badge + any HTML/SVG tag
+   "tree":{"t":"div","c":["hi ",{"t":"button","p":{"onClick":"go"},"c":["ok"]}]}}
+  targets: "window" | "overlay" | "replace:<winId>"
+  builtins: PixelCat, Sparkline, MeterBar, Badge, canvas + html/svg
 HELP
     ;;
 esac
@@ -1103,11 +1099,11 @@ render() {
   pct=$((count * 10))
   [ $pct -lt 0 ] && pct=0
   [ $pct -gt 100 ] && pct=100
-  printf '{"op":"mount","id":"counter","title":"counter.sh // /dev/dom0","width":310,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"10px"}},"c":[{"t":"div","p":{"style":{"display":"flex","alignItems":"center","gap":"12px"}},"c":[{"t":"PixelCat","p":{"size":48,"happy":%s}},{"t":"div","c":[{"t":"div","p":{"style":{"fontSize":"0.7rem","color":"#8b8fa8"}},"c":["driven by linux pid %s"]},{"t":"div","p":{"style":{"fontSize":"1.6rem","fontWeight":"700","color":"#F5A9B8"}},"c":["%s"]}]}]},{"t":"MeterBar","p":{"value":%s,"max":100,"label":"treat meter"}},{"t":"div","p":{"style":{"display":"flex","gap":"6px","flexWrap":"wrap"}},"c":[{"t":"button","p":{"className":"chip-btn","onClick":"dec"},"c":["-1"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"inc"},"c":["+1"]},{"t":"button","p":{"className":"chip-btn","onClick":"inc5"},"c":["+5"]},{"t":"button","p":{"className":"chip-btn","onClick":"rst"},"c":["reset"]}]}]}}\n' "$happy" "$$" "$count" "$pct" >&3
+  printf '{"op":"mount","id":"counter","title":"counter","width":300,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"10px"}},"c":[{"t":"div","p":{"style":{"display":"flex","alignItems":"center","gap":"12px"}},"c":[{"t":"PixelCat","p":{"size":48,"happy":%s}},{"t":"div","c":[{"t":"div","p":{"style":{"fontSize":"0.7rem","color":"#8b8fa8"}},"c":["pid %s"]},{"t":"div","p":{"style":{"fontSize":"1.6rem","fontWeight":"700","color":"#F5A9B8"}},"c":["%s"]}]}]},{"t":"MeterBar","p":{"value":%s,"max":100,"label":"level"}},{"t":"div","p":{"style":{"display":"flex","gap":"6px","flexWrap":"wrap"}},"c":[{"t":"button","p":{"className":"chip-btn","onClick":"dec"},"c":["-1"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"inc"},"c":["+1"]},{"t":"button","p":{"className":"chip-btn","onClick":"inc5"},"c":["+5"]},{"t":"button","p":{"className":"chip-btn","onClick":"rst"},"c":["reset"]}]}]}}\n' "$happy" "$$" "$count" "$pct" >&3
 }
 
 render
-printf '[counter] mounted via /dev/dom0 (pid %s, Ctrl-C or close window to quit)\n' "$$"
+printf 'counter: pid %s -> /dev/dom0 (ctrl-c to quit)\n' "$$"
 
 while IFS= read -r ev <&3; do
   ev_type="''${ev#*\"event\":\"}"
@@ -1135,7 +1131,7 @@ trap 'exec 3>&-; exit 0' INT TERM
 
 hist=""
 kthreads="|2|"
-status="ready (click kill on any user pid or spawn a sleeper)"
+status="idle"
 
 sample_mem() {
   mtot=1; mavail=0
@@ -1205,11 +1201,11 @@ render() {
   done
 
   css=".pm-tbl{width:100%;border-collapse:collapse;font-size:0.72rem}.pm-tbl th,.pm-tbl td{padding:2px 6px}.pm-tbl thead tr{border-bottom:1px solid #262634;color:#8b8fa8;text-align:left}.pm-pid{color:#5bcefa}.pm-act{text-align:right}.pm-sys{color:#62667a;font-size:0.68rem}.pm-kill{padding:1px 6px;font-size:0.66rem}"
-  printf '{"op":"mount","id":"procmon","title":"procmon // rv64gc /dev/dom0","width":420,"css":"%s","tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"8px","fontSize":"0.74rem"}},"c":[{"t":"div","p":{"style":{"display":"flex","justifyContent":"space-between","alignItems":"center","color":"#9a9eb2"}},"c":[{"t":"span","c":["up %ss · load %s %s %s"]},{"t":"Badge","p":{"text":"%s user / %s total"}}]},{"t":"MeterBar","p":{"value":%s,"max":100,"label":"ram %s / %s mb (%s%%)"}},{"t":"Sparkline","p":{"values":[%s],"height":34,"color":"#F5A9B8"}},{"t":"div","p":{"style":{"display":"flex","gap":"6px","flexWrap":"wrap"}},"c":[{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"refresh"},"c":["refresh"]},{"t":"button","p":{"className":"chip-btn","onClick":"spawn"},"c":["+ spawn sleep 60"]},{"t":"button","p":{"className":"chip-btn","onClick":"quit"},"c":["quit"]}]},{"t":"div","p":{"style":{"color":"#8b8fa8","fontSize":"0.68rem"}},"c":["%s"]},{"t":"table","p":{"className":"pm-tbl"},"c":[{"t":"thead","c":[{"t":"tr","c":[{"t":"th","c":["pid"]},{"t":"th","c":["comm"]},{"t":"th","p":{"className":"pm-act"},"c":["act"]}]}]},{"t":"tbody","c":[%s]}]}]}}\n' "$css" "$up" "$l1" "$l5" "$l15" "$ucount" "$pcount" "$mpct" "$mused_mb" "$mtot_mb" "$mpct" "$hist" "$status" "$rows" >&3
+  printf '{"op":"mount","id":"procmon","title":"procmon","width":420,"css":"%s","tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"8px","fontSize":"0.74rem"}},"c":[{"t":"div","p":{"style":{"display":"flex","justifyContent":"space-between","alignItems":"center","color":"#9a9eb2"}},"c":[{"t":"span","c":["up %ss · load %s %s %s"]},{"t":"Badge","p":{"text":"%s user / %s total"}}]},{"t":"MeterBar","p":{"value":%s,"max":100,"label":"ram %s / %s mb (%s%%)"}},{"t":"Sparkline","p":{"values":[%s],"height":34,"color":"#F5A9B8"}},{"t":"div","p":{"style":{"display":"flex","gap":"6px","flexWrap":"wrap"}},"c":[{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"refresh"},"c":["refresh"]},{"t":"button","p":{"className":"chip-btn","onClick":"spawn"},"c":["+ sleep 60"]},{"t":"button","p":{"className":"chip-btn","onClick":"quit"},"c":["quit"]}]},{"t":"div","p":{"style":{"color":"#8b8fa8","fontSize":"0.68rem"}},"c":["%s"]},{"t":"table","p":{"className":"pm-tbl"},"c":[{"t":"thead","c":[{"t":"tr","c":[{"t":"th","c":["pid"]},{"t":"th","c":["comm"]},{"t":"th","p":{"className":"pm-act"},"c":["act"]}]}]},{"t":"tbody","c":[%s]}]}]}}\n' "$css" "$up" "$l1" "$l5" "$l15" "$ucount" "$pcount" "$mpct" "$mused_mb" "$mtot_mb" "$mpct" "$hist" "$status" "$rows" >&3
 }
 
 render
-printf '[procmon] mounted via /dev/dom0 (Ctrl-C or close window to quit)\n'
+printf 'procmon: -> /dev/dom0 (ctrl-c to quit)\n'
 
 while IFS= read -r ev <&3; do
   ev_type="''${ev#*\"event\":\"}"
@@ -1249,7 +1245,7 @@ trap 'exec 3>&-; exit 0' INT TERM
 
 wave="sawtooth"
 oct=1
-last="click any key!!"
+last="ready"
 wbtns=""
 keys=""
 
@@ -1272,12 +1268,12 @@ build_controls() {
 }
 
 render() {
-  printf '{"op":"mount","id":"synth","title":"synth.sh // /dev/dom0","width":390,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"10px"}},"c":[{"t":"div","p":{"style":{"display":"flex","justifyContent":"space-between","alignItems":"center","fontSize":"0.74rem"}},"c":[{"t":"span","p":{"style":{"color":"#F5A9B8"}},"c":["%s"]},{"t":"Badge","p":{"text":"%s · x%s"}}]},{"t":"div","p":{"style":{"display":"flex","gap":"5px","flexWrap":"wrap"}},"c":[%s,{"t":"button","p":{"className":"chip-btn","onClick":"oct"},"c":["oct x%s"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"arp"},"c":["arp!!"]}]},{"t":"div","p":{"style":{"display":"flex","gap":"4px"}},"c":[%s]}]}}\n' "$last" "$wave" "$oct" "$wbtns" "$oct" "$keys" >&3
+  printf '{"op":"mount","id":"synth","title":"synth","width":390,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"10px"}},"c":[{"t":"div","p":{"style":{"display":"flex","justifyContent":"space-between","alignItems":"center","fontSize":"0.74rem"}},"c":[{"t":"span","p":{"style":{"color":"#F5A9B8"}},"c":["%s"]},{"t":"Badge","p":{"text":"%s · x%s"}}]},{"t":"div","p":{"style":{"display":"flex","gap":"5px","flexWrap":"wrap"}},"c":[%s,{"t":"button","p":{"className":"chip-btn","onClick":"oct"},"c":["oct x%s"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"arp"},"c":["arp"]}]},{"t":"div","p":{"style":{"display":"flex","gap":"4px"}},"c":[%s]}]}}\n' "$last" "$wave" "$oct" "$wbtns" "$oct" "$keys" >&3
 }
 
 build_controls
 render
-printf '[synth] mounted via /dev/dom0 (Ctrl-C or close window to quit)\n'
+printf 'synth: -> /dev/dom0 (ctrl-c to quit)\n'
 
 while IFS= read -r ev <&3; do
   ev_type="''${ev#*\"event\":\"}"
@@ -1286,17 +1282,17 @@ while IFS= read -r ev <&3; do
   ev_id="''${ev_id%%\"*}"
   [ "$ev_type" = "close" ] && break
   case "$ev_id" in
-    w:*) wave="''${ev_id#w:}"; last="wave -> $wave"; build_controls ;;
-    oct) [ "$oct" = "1" ] && oct=2 || oct=1; last="octave x$oct"; build_controls ;;
+    w:*) wave="''${ev_id#w:}"; last="wave: $wave"; build_controls ;;
+    oct) [ "$oct" = "1" ] && oct=2 || oct=1; last="oct: x$oct"; build_controls ;;
     n:*)
       rest="''${ev_id#n:}"
       lbl="''${rest%%:*}"
       hz="''${rest#*:}"
-      last="note $lbl ($hz hz)"
+      last="$lbl ($hz hz)"
       printf '{"op":"audio","freq":%s,"duration":0.16,"wave":"%s"}\n' "$hz" "$wave" >&3
       ;;
     arp)
-      last="arpeggio!!"
+      last="arp"
       render
       for hz in 262 330 392 523 392 330; do
         printf '{"op":"audio","freq":%s,"duration":0.09,"wave":"%s"}\n' "$((hz * oct))" "$wave" >&3
@@ -1398,11 +1394,9 @@ stty -F /dev/ttyS1 -echo -onlcr 2>/dev/null || true
 clear 2>/dev/null || true
 neofetch
 echo ""
-echo "welcome to real RV64GC Linux 6.18 running inside your browser!!"
-echo "virtiofs /dom + custom virtio-dom Preact VDOM bridge at /dev/dom0 — try:"
-echo "  doom  |  badapple  |  wannacry  |  counter  |  procmon  |  synth  |  vdom help"
-echo "  ls /dom   |  echo '#bd93f9' > /dom/theme/accent"
-echo "  cat /usr/share/shaders/acid.glsl > /dom/shader/frag.glsl"
+echo "linux 6.18.68 rv64gc · /dom (virtiofs) · /dev/dom0 (virtio-dom)"
+echo "  doom  badapple  wannacry  procmon  synth  counter  vdom"
+echo "  ls /dom  |  echo '#bd93f9' > /dom/theme/accent"
 echo ""
 while true; do
   setsid sh -c 'exec </dev/ttyS0 >/dev/ttyS0 2>&1; exec /bin/sh'

@@ -505,7 +505,7 @@ static void render_chrome(int fd, const player_t *p, bool include_geom) {
     n += snprintf(g_json + n, sizeof(g_json) - (size_t)n,
         "{\"op\":\"mount\",\"id\":\"badapple\",\"flush\":true,\"resizable\":true,"
         "\"minWidth\":320,\"minHeight\":280,"
-        "\"title\":\"Bad Apple!! // RV64GC /dev/dom0 (%ux%u@%u)\"",
+        "\"title\":\"badapple (%ux%u@%u)\"",
         p->vid.width, p->vid.height, p->vid.fps);
     if (include_geom) {
         n += snprintf(g_json + n, sizeof(g_json) - (size_t)n,
@@ -713,10 +713,9 @@ int main(void) {
         return 1;
     }
 
-    printf("\033[38;2;245;169;184m[*] badapple: %ux%u @ %ufps (%u frames) + %s over /dev/dom0 (binary draw-list + PCM)\033[0m\n",
-           p.vid.width, p.vid.height, p.vid.fps, p.vid.num_frames,
-           p.has_audio ? "22050Hz IMA-ADPCM" : "no audio");
-    printf("    drag corner to resize · click bar to scrub · Ctrl-C or close window to stop\n");
+    printf("badapple: %ux%u@%u + %s -> /dev/dom0 (ctrl-c to quit)\n",
+           p.vid.width, p.vid.height, p.vid.fps,
+           p.has_audio ? "22050hz adpcm" : "silent");
     fflush(stdout);
 
     p.anchor_ms = now_ms();
@@ -814,6 +813,5 @@ int main(void) {
 
     send_audio_ctrl(fd, 0);
     close(fd);
-    printf("\033[38;2;80;250;123m[+] badapple stopped cleanly.\033[0m\n");
     return 0;
 }

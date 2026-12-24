@@ -11,7 +11,7 @@ import (
 
 const (
 	jitHotThreshold = 32
-	jitMaxBlocks    = 768
+	jitMaxBlocks    = 1536
 	jitCacheSize    = 4096
 	jitCacheMask    = jitCacheSize - 1
 )
@@ -29,10 +29,11 @@ type jitCacheEntry struct {
 }
 
 type wasmJIT struct {
-	host       js.Value
-	fnCompile  js.Value
-	fnRunChain js.Value
-	fnFlush    js.Value
+	host        js.Value
+	fnCompile   js.Value
+	fnRunChain  js.Value
+	fnFlush     js.Value
+	fnFlushUser js.Value
 
 	enabled      bool
 	hotThreshold uint16
@@ -63,6 +64,7 @@ func newWasmJIT(c *riscv.CPU) *wasmJIT {
 		fnCompile:    host.Get("compile"),
 		fnRunChain:   host.Get("runChain"),
 		fnFlush:      host.Get("flush"),
+		fnFlushUser:  host.Get("flushUser"),
 		enabled:      true,
 		hotThreshold: jitHotThreshold,
 		blocks:       make(map[jitKey]int, 512),
@@ -93,6 +95,44 @@ func (j *wasmJIT) Flush() {
 	j.fnFlush.Invoke()
 	j.stats.CompiledBlocks = 0
 	j.stats.Flushes++
+}
+
+// FlushUser invalidates only U-mode (virtPage bit 63 == 0) compiled blocks so
+// Linux execve() FENCE.I keeps hot S-mode kernel syscall/IRQ blocks compiled.
+func (j *wasmJIT) FlushUser() {
+	if j == nil {
+		return
+	}
+	if j.fnFlushUser.IsUndefined() || j.fnFlushUser.IsNull() {
+		j.Flush()
+		return
+	}
+	if len(j.blocks) == 0 && len(j.reject) == 0 {
+		return
+	}
+	removed := false
+	for i := range j.cache {
+		if j.cache[i].id != -2 && (j.cache[i].virtPage>>63) == 0 {
+			j.cache[i] = jitCacheEntry{id: -2}
+			removed = true
+		}
+	}
+	for k := range j.blocks {
+		if (k.virtPage >> 63) == 0 {
+			delete(j.blocks, k)
+			removed = true
+		}
+	}
+	for k := range j.reject {
+		if (k.virtPage >> 63) == 0 {
+			delete(j.reject, k)
+		}
+	}
+	if removed {
+		j.fnFlushUser.Invoke()
+		j.stats.CompiledBlocks = uint64(len(j.blocks))
+		j.stats.Flushes++
+	}
 }
 
 func (j *wasmJIT) Stats() riscv.JITStats {

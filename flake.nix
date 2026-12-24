@@ -1060,6 +1060,7 @@ exec 3<>/dev/dom0 || { echo "failed to open /dev/dom0" >&2; exit 1; }
 trap 'exec 3>&-; exit 0' INT TERM
 
 hist=""
+kthreads="|2|"
 status="ready (click kill on any user pid or spawn a sleeper)"
 
 sample_mem() {
@@ -1067,7 +1068,7 @@ sample_mem() {
   while IFS= read -r line; do
     case "$line" in
       MemTotal:*)     set -- $line; mtot="$2" ;;
-      MemAvailable:*) set -- $line; mavail="$2" ;;
+      MemAvailable:*) set -- $line; mavail="$2"; break ;;
     esac
   done < /proc/meminfo
   mused=$((mtot - mavail))
@@ -1083,7 +1084,6 @@ render() {
   else
     hist="$hist,$mpct"
   fi
-  # Keep last 24 samples
   n=0
   trimmed=""
   OLDIFS="$IFS"; IFS=","
@@ -1106,21 +1106,28 @@ render() {
   ucount=0
   for p in /proc/[0-9]*; do
     pid="''${p#/proc/}"
-    [ -r "$p/comm" ] || continue
-    read -r comm < "$p/comm" 2>/dev/null || continue
-    case "$comm" in *\"*|*\\*) continue ;; esac
     pcount=$((pcount + 1))
-    # Show userspace processes (non-empty cmdline; procfs st_size is 0 so read content)
-    [ -n "$(tr -d '\0' < "$p/cmdline" 2>/dev/null)" ] || continue
+    case "$kthreads" in *"|$pid|"*) continue ;; esac
+    [ -r "$p/stat" ] || continue
+    read -r statline < "$p/stat" 2>/dev/null || continue
+    rest="''${statline##*) }"
+    set -- $rest
+    if [ "$2" = "2" ]; then
+      kthreads="$kthreads$pid|"
+      continue
+    fi
+    comm="''${statline#*(}"
+    comm="''${comm%) *}"
+    case "$comm" in *\"*|*\\*) continue ;; esac
     ucount=$((ucount + 1))
     [ $ucount -gt 14 ] && continue
     [ -n "$rows" ] && rows="$rows,"
     if [ "$pid" = "1" ] || [ "$pid" = "$$" ]; then
       btn='{"t":"span","p":{"className":"pm-sys"},"c":["sys"]}'
     else
-      btn=$(printf '{"t":"button","p":{"className":"chip-btn chip-danger pm-kill","onClick":"kill:%s"},"c":["kill"]}' "$pid")
+      btn='{"t":"button","p":{"className":"chip-btn chip-danger pm-kill","onClick":"kill:'"$pid"'"},"c":["kill"]}'
     fi
-    rows="$rows$(printf '{"t":"tr","c":[{"t":"td","p":{"className":"pm-pid"},"c":["%s"]},{"t":"td","c":["%s"]},{"t":"td","p":{"className":"pm-act"},"c":[%s]}]}' "$pid" "$comm" "$btn")"
+    rows="$rows"'{"t":"tr","c":[{"t":"td","p":{"className":"pm-pid"},"c":["'"$pid"'"]},{"t":"td","c":["'"$comm"'"]},{"t":"td","p":{"className":"pm-act"},"c":['"$btn"']}]}'
   done
 
   css=".pm-tbl{width:100%;border-collapse:collapse;font-size:0.72rem}.pm-tbl th,.pm-tbl td{padding:2px 6px}.pm-tbl thead tr{border-bottom:1px solid #262634;color:#8b8fa8;text-align:left}.pm-pid{color:#5bcefa}.pm-act{text-align:right}.pm-sys{color:#62667a;font-size:0.68rem}.pm-kill{padding:1px 6px;font-size:0.66rem}"
@@ -1169,28 +1176,32 @@ trap 'exec 3>&-; exit 0' INT TERM
 wave="sawtooth"
 oct=1
 last="click any key!!"
+wbtns=""
+keys=""
 
-render() {
+build_controls() {
   wbtns=""
   for w in sawtooth square triangle sine; do
     [ -n "$wbtns" ] && wbtns="$wbtns,"
     cls="chip-btn"
     [ "$w" = "$wave" ] && cls="chip-btn chip-primary"
-    wbtns="$wbtns$(printf '{"t":"button","p":{"className":"%s","onClick":"w:%s"},"c":["%s"]}' "$cls" "$w" "$w")"
+    wbtns="$wbtns"'{"t":"button","p":{"className":"'"$cls"'","onClick":"w:'"$w"'"},"c":["'"$w"'"]}'
   done
-
   keys=""
   for pair in C:262 D:294 E:330 F:349 G:392 A:440 B:494 C+:523; do
     lbl="''${pair%%:*}"
     hz="''${pair#*:}"
     fh=$((hz * oct))
     [ -n "$keys" ] && keys="$keys,"
-    keys="$keys$(printf '{"t":"button","p":{"className":"chip-btn","style":{"flex":"1","padding":"14px 4px","fontWeight":"700"},"onClick":"n:%s:%s"},"c":["%s"]}' "$lbl" "$fh" "$lbl")"
+    keys="$keys"'{"t":"button","p":{"className":"chip-btn","style":{"flex":"1","padding":"14px 4px","fontWeight":"700"},"onClick":"n:'"$lbl"':'"$fh"'"},"c":["'"$lbl"'"]}'
   done
+}
 
+render() {
   printf '{"op":"mount","id":"synth","title":"synth.sh // /dev/dom0","width":390,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"10px"}},"c":[{"t":"div","p":{"style":{"display":"flex","justifyContent":"space-between","alignItems":"center","fontSize":"0.74rem"}},"c":[{"t":"span","p":{"style":{"color":"#F5A9B8"}},"c":["%s"]},{"t":"Badge","p":{"text":"%s · x%s"}}]},{"t":"div","p":{"style":{"display":"flex","gap":"5px","flexWrap":"wrap"}},"c":[%s,{"t":"button","p":{"className":"chip-btn","onClick":"oct"},"c":["oct x%s"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"arp"},"c":["arp!!"]}]},{"t":"div","p":{"style":{"display":"flex","gap":"4px"}},"c":[%s]}]}}\n' "$last" "$wave" "$oct" "$wbtns" "$oct" "$keys" >&3
 }
 
+build_controls
 render
 printf '[synth] mounted via /dev/dom0 (Ctrl-C or close window to quit)\n'
 
@@ -1201,8 +1212,8 @@ while IFS= read -r ev <&3; do
   ev_id="''${ev_id%%\"*}"
   [ "$ev_type" = "close" ] && break
   case "$ev_id" in
-    w:*) wave="''${ev_id#w:}"; last="wave -> $wave" ;;
-    oct) [ "$oct" = "1" ] && oct=2 || oct=1; last="octave x$oct" ;;
+    w:*) wave="''${ev_id#w:}"; last="wave -> $wave"; build_controls ;;
+    oct) [ "$oct" = "1" ] && oct=2 || oct=1; last="octave x$oct"; build_controls ;;
     n:*)
       rest="''${ev_id#n:}"
       lbl="''${rest%%:*}"

@@ -753,7 +753,11 @@ func (c *CPU) Step() {
 			return
 		}
 		if funct3 == 1 && c.JIT != nil {
-			c.JIT.Flush()
+			if uf, ok := c.JIT.(interface{ FlushUser() }); ok && (c.Satp>>60) != 0 {
+				uf.FlushUser()
+			} else {
+				c.JIT.Flush()
+			}
 		}
 
 	case 0x43, 0x47, 0x4b, 0x4f: // FMADD, FMSUB, FNMSUB, FNMADD

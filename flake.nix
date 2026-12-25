@@ -282,20 +282,6 @@ KCONF
                            'login_alloc_entry(chansess->pid, ses.authstate.pw_name,'
         '';
       });
-      # Full /dev/dom0 (virtio-dom) Preact VDOM-over-wire WannaCry 5-window demo compiled to RV64GC!
-      rv64WannaCry = rv64Linux.stdenv.mkDerivation {
-        pname = "go-riscv-wannacry";
-        version = "1.0.0";
-        dontUnpack = true;
-        buildPhase = ''
-          $CC -O2 -Wall -Wextra -o wannacry ${./apps/wannacry.c}
-          $STRIP wannacry
-        '';
-        installPhase = ''
-          mkdir -p $out/bin
-          cp wannacry $out/bin/wannacry
-        '';
-      };
       # Full /dev/dom0 binary canvas draw-list + guest-decoded IMA-ADPCM Bad Apple!! player
       rv64BadApple = rv64Linux.stdenv.mkDerivation {
         pname = "go-riscv-badapple-vdom";
@@ -378,7 +364,7 @@ KCONF
           | python3 ${./guest/badapple/encode_adpcm.py} 22050 735 $out/share/badapple/badapple.adpcm
       '';
       initramfsClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox ]; };
-      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64WannaCry rv64BadApple rv64Doom rv64Fmo ]; };
+      webClosure = linuxPkgs.closureInfo { rootPaths = [ rv64Busybox rv64Dropbear rv64BadApple rv64Doom rv64Fmo ]; };
       initramfsPkg = linuxPkgs.runCommand "go-riscv-initramfs" {
         nativeBuildInputs = [
           linuxPkgs.cpio
@@ -713,7 +699,7 @@ EOF
         cat > root/etc/dropbear/banner << 'EOF'
   /\_/\   catmod.ing (rv64gc linux 6.18)
  ( o.o )  /dom (virtiofs) · /dev/dom0 (virtio-dom)
-  > ^ <   doom  badapple  wannacry  procmon  synth  neofetch
+  > ^ <   doom  badapple  procmon  synth  neofetch
 
 EOF
 
@@ -736,71 +722,6 @@ void main() {
   vec3 col = mix(vec3(0.05, 0.05, 0.07), mix(pink, cyan, w), smoothstep(0.15, 0.95, w) * 0.55);
   col += 0.12 * sin(gl_FragCoord.y * 1.5 + t * 8.0) * u_glitch;
   fragColor = vec4(col, 1.0);
-}
-EOF
-
-        cat > root/usr/share/shaders/wannacry.glsl << 'EOF'
-#version 300 es
-precision highp float;
-uniform vec2 u_res;
-uniform float u_time;
-uniform vec2 u_mouse;
-uniform float u_glitch;
-out vec4 fragColor;
-
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-
-float pattern(vec2 uv, float t) {
-  vec2 p = uv - 0.5;
-  p.x *= u_res.x / u_res.y;
-  float r = length(p);
-  float a = atan(p.y, p.x);
-  // Warped danger tunnel + broken grid
-  float tunnel = sin(10.0 / (r + 0.08) - t * 6.5 + sin(a * 6.0 - t * 2.0) * 1.4);
-  float gridX = smoothstep(0.92, 1.0, abs(sin(p.x * 26.0 + sin(p.y * 8.0 + t * 5.0))));
-  float gridY = smoothstep(0.92, 1.0, abs(sin(p.y * 26.0 - t * 4.0)));
-  return clamp(tunnel * 0.45 + 0.45 + (gridX + gridY) * 0.55, 0.0, 1.0);
-}
-
-void main() {
-  vec2 uv = gl_FragCoord.xy / u_res;
-  float t = u_time;
-
-  // Violent horizontal VHS tear bands
-  float row = floor(uv.y * 38.0 + floor(t * 11.0));
-  float jitter = step(0.74, hash(vec2(row, floor(t * 16.0))));
-  float shift = jitter * (hash(vec2(row, t)) - 0.5) * (0.14 + 0.12 * u_glitch);
-  uv.x += shift;
-
-  // Chromatic aberration RGB split
-  float ca = 0.012 + 0.014 * sin(t * 9.0) * sin(t * 3.7) + abs(shift) * 0.45;
-  float rCh = pattern(uv + vec2(ca, 0.0), t);
-  float gCh = pattern(uv, t);
-  float bCh = pattern(uv - vec2(ca, 0.0), t);
-
-  vec3 crimson = vec3(0.98, 0.08, 0.24);
-  vec3 hotpink = vec3(1.00, 0.22, 0.62);
-  vec3 cyber   = vec3(0.22, 0.92, 1.00);
-
-  vec3 col = vec3(0.06, 0.01, 0.025);
-  col += crimson * rCh * 0.58;
-  col += hotpink * gCh * 0.22;
-  col += cyber   * bCh * 0.24 * (0.4 + 0.6 * jitter);
-
-  // Diagonal hazard strobe near edges
-  vec2 c = uv - 0.5;
-  float edge = smoothstep(0.32, 0.72, length(c));
-  float stripe = step(0.5, fract((uv.x + uv.y) * 14.0 - t * 1.8));
-  col += crimson * edge * stripe * 0.22 * (0.5 + 0.5 * sin(t * 8.0));
-
-  // CRT scanlines + film static
-  float scan = sin(gl_FragCoord.y * 3.14159) * 0.5 + 0.5;
-  col *= 1.0 - 0.28 * scan;
-  col += (hash(gl_FragCoord.xy + fract(t) * 97.0) - 0.5) * 0.09;
-
-  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 EOF
 
@@ -955,22 +876,12 @@ esac
 EOF
         chmod +x root/bin/dom
 
-        ln -s ${rv64WannaCry}/bin/wannacry root/bin/wannacry
         ln -s ${rv64BadApple}/bin/badapple root/bin/badapple
         ln -s ${rv64Doom}/bin/doom root/bin/doom
         ln -s ${rv64Fmo}/bin/fmo root/bin/fmo
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh
-printf ';; ANSWER SECTION:\n'
-printf 'iuqerfsodp9ifjaposdfjhgosurijfaewrwergwea.com. 300 IN A 100.64.0.1\n'
-if [ -r /tmp/wannacry.pid ]; then
-  wpid=$(cat /tmp/wannacry.pid 2>/dev/null)
-  if [ -n "$wpid" ] && kill -TERM "$wpid" 2>/dev/null; then
-    printf 'killswitch: sent SIGTERM to wannacry (pid %s)\n' "$wpid"
-    exit 0
-  fi
-fi
 echo kitty > /dom/shader/preset
 echo 0.14 > /dom/shader/glitch
 echo '#F5A9B8' > /dom/theme/accent
@@ -1092,7 +1003,6 @@ usage: vdom <send|close|audio|query|fetch>
 apps over /dev/dom0 (multi-instance safe; media lazy-loads into /dom/assets):
   doom       shareware episode 1 (320x200 cmap256 + 11khz stereo sfx)
   badapple   320x240@30 rle + 22khz adpcm + pcm oscilloscope
-  wannacry   multi-window takeover
   procmon    /proc monitor with kill
   synth      8-key webaudio synth
   counter    minimal sh template
@@ -1418,7 +1328,7 @@ clear 2>/dev/null || true
 neofetch
 echo ""
 echo "linux 6.18.68 rv64gc · /dom (virtiofs) · /dev/dom0 (virtio-dom)"
-echo "  doom  badapple  wannacry  procmon  synth  counter  vdom"
+echo "  doom  badapple  procmon  synth  counter  vdom"
 echo "  ls /dom  |  echo '#bd93f9' > /dom/theme/accent"
 echo ""
 while true; do

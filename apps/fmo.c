@@ -496,10 +496,12 @@ static const int NUM_DMESG_SCRIPT = (int)(sizeof(DMESG_SCRIPT) / sizeof(DMESG_SC
 #define BODY_CUPS  4
 #define BODY_ID    5
 #define BODY_DMESG 6
-#define NUM_BODIES 7
+#define BODY_SLSK  7
+#define BODY_GMAIL 8
+#define NUM_BODIES 9
 
 static const char *BODY_IDS[NUM_BODIES] = {
-    "fmo-stage", "fmo-irc", "fmo-heart", "fmo-wcry", "fmo-cups", "fmo-id", "fmo-dmesg",
+    "fmo-stage", "fmo-irc", "fmo-heart", "fmo-wcry", "fmo-cups", "fmo-id", "fmo-dmesg", "fmo-slsk", "fmo-gmail",
 };
 
 typedef struct {
@@ -563,6 +565,8 @@ typedef struct {
     bool cups_open;
     bool id_open;
     bool dmesg_open;
+    bool slsk_open;
+    bool gmail_open;
     bool silence_open;
     bool end_open;
 
@@ -969,6 +973,167 @@ static void render_heart_window(int fd, mv_t *m, bool include_geom) {
     }
     jb_printf(&j, ",\"borderColor\":\"#5bcefa\",\"background\":\"#070812\",\"headerBg\":\"#0e1b2a\",\"headerBorder\":\"#5bcefa\",\"headerColor\":\"#d6f4ff\",\"tree\":{\"t\":\"canvas\",\"k\":\"fh-cv\",\"p\":{\"data-canvas-id\":\"%s\",\"width\":%d,\"height\":%d,\"style\":{\"width\":\"100%%\",\"display\":\"block\",\"imageRendering\":\"pixelated\"}}}}",
               HEART_CV_ID, HEART_W, HEART_H);
+    send_jb(fd, &j);
+}
+
+static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
+    if (!m->slsk_open) return;
+
+    int p0 = clamp_int((m->cur_ms * 100) / TRACK_DUR_MS, 4, 100);
+    int p2 = clamp_int(((m->cur_ms - 35000) * 100) / (TRACK_DUR_MS - 35000), 0, 100);
+    int p3 = clamp_int(((m->cur_ms - 105000) * 100) / (TRACK_DUR_MS - 105000), 0, 100);
+    int dn_kb = 940 + ((m->cur_ms / 250) * 73) % 620;
+    int up_kb = 180 + ((m->cur_ms / 310) * 41) % 140;
+
+    static const char *CSS =
+        ".sq-r{background:#dfe3e8;color:#1b2028;font-size:0.65rem;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".sq-tabs{display:flex;gap:1px;padding:4px 6px 0;background:#cdd3dc;border-bottom:1px solid #9aa3b0}"
+        ".sq-tab{padding:3px 8px;background:#d8dde4;color:#414a56;border:1px solid #a6aeb9;border-bottom:none;font-size:0.62rem}"
+        ".sq-tab.on{background:#f3f5f8;color:#11161d;font-weight:700;margin-bottom:-1px;padding-bottom:4px}"
+        ".sq-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 7px;background:#eef1f5;border-bottom:1px solid #b8c0cc;font-size:0.61rem}"
+        ".sq-q{background:#fff;border:1px solid #9fa8b6;padding:2px 6px;color:#1d242e;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".sq-spd{color:#2d5ea8;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}"
+        ".sq-tbl{background:#fff;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}"
+        ".sq-hd,.sq-row{display:grid;grid-template-columns:minmax(0,1.7fr) 78px 66px 78px;gap:6px;align-items:center;padding:3px 7px;border-bottom:1px solid #e6ebf0}"
+        ".sq-hd{background:#e7ebf0;color:#4a5462;font-weight:700;font-size:0.59rem;border-bottom:1px solid #bfc6d0}"
+        ".sq-row:nth-child(odd){background:#f6f8fb}"
+        ".sq-fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#141a22}"
+        ".sq-us{color:#526074;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.61rem}"
+        ".sq-st{font-size:0.6rem;white-space:nowrap}"
+        ".sq-st.ok{color:#1f8442;font-weight:700}"
+        ".sq-st.dl{color:#2062be;font-weight:600}"
+        ".sq-st.qu{color:#7a6834}"
+        ".sq-pb{height:10px;background:#e1e6ed;border:1px solid #aeb7c4;position:relative;overflow:hidden}"
+        ".sq-pf{height:100%;background:#327ae0}"
+        ".sq-pf.ok{background:#2ea054}"
+        ".sq-ft{display:flex;justify-content:space-between;padding:3px 7px;background:#d6dce4;border-top:1px solid #a8b0bc;color:#46505e;font-size:0.59rem}";
+
+    body_t *sb = &m->bodies[BODY_SLSK];
+    jbuf_t j;
+    jb_init(&j, g_jbuf, sizeof(g_jbuf));
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-slsk\",\"flush\":true,\"title\":\"SoulseekQt 2024.2.1 // Transfers\"");
+    if (include_geom) {
+        jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)sb->base_x, (int)sb->base_y, (int)sb->w);
+    }
+    jb_raw(&j, ",\"borderColor\":\"#7b9ec8\",\"background\":\"#dfe3e8\",\"headerBg\":\"#253447\",\"headerBorder\":\"#182230\",\"headerColor\":\"#e6eef8\",\"css\":");
+    jb_str(&j, CSS);
+    jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sq-r\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tabs\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Search\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab on\"},\"c\":[\"Transfers (5)\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Rooms\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Users\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Options\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-bar\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-q\"},\"c\":[\"ninajirachi fuck mon ordinateur flac\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-spd\"},\"c\":[\"Dn %d KB/s · Up %d KB/s\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tbl\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-hd\"},\"c\":[{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"User\"]},{\"t\":\"span\",\"c\":[\"Status\"]},{\"t\":\"span\",\"c\":[\"Progress\"]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"06 Fuck Mon Ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"cannelle_p2p\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st %s\"},\"c\":[\"%s\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf %s\",\"style\":{\"width\":\"%d%%\"}}}]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"I Love My Computer - cover.png\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"cannelle_p2p\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st ok\"},\"c\":[\"Finished\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf ok\",\"style\":{\"width\":\"100%%\"}}}]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"all_my_friends_are_inside_it.zip\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"ordinateur\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st %s\"},\"c\":[\"%s\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf %s\",\"style\":{\"width\":\"%d%%\"}}}]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"par_coeur_master_v3.wav\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"kitty_arch\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st %s\"},\"c\":[\"%s\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf %s\",\"style\":{\"width\":\"%d%%\"}}}]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"heart_dump_rv64gc.bin\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"catmod\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st ok\"},\"c\":[\"Finished\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf ok\",\"style\":{\"width\":\"100%%\"}}}]}]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-ft\"},\"c\":[{\"t\":\"span\",\"c\":[\"Shares: 14,820 files · 16/44.1 FLAC\"]},{\"t\":\"span\",\"c\":[\"Port 51204 open\"]}]}"
+                  "]}}",
+              dn_kb, up_kb,
+              p0 >= 100 ? "ok" : "dl", p0 >= 100 ? "Finished" : "Downloading", p0 >= 100 ? "ok" : "", p0,
+              p2 >= 100 ? "ok" : (p2 > 0 ? "dl" : "qu"), p2 >= 100 ? "Finished" : (p2 > 0 ? "Downloading" : "Queued (1)"), p2 >= 100 ? "ok" : "", p2,
+              p3 >= 100 ? "ok" : (p3 > 0 ? "dl" : "qu"), p3 >= 100 ? "Finished" : (p3 > 0 ? "Downloading" : "Queued (2)"), p3 >= 100 ? "ok" : "", p3);
+    send_jb(fd, &j);
+}
+
+static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
+    if (!m->gmail_open) return;
+
+    bool post_blackout = (m->cur_ms >= 123450);
+    int unread = 138 + (m->cur_ms / 18000);
+
+    static const char *CSS =
+        ".gm-r{background:#ffffff;color:#202124;font-size:0.65rem;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".gm-tabs{display:flex;align-items:flex-end;gap:2px;padding:5px 6px 0;background:#dee1e6}"
+        ".gm-tab{padding:4px 9px;background:#cfd4dc;color:#4a4e54;border-radius:6px 6px 0 0;font-size:0.6rem;max-width:168px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".gm-tab.on{background:#ffffff;color:#202124;font-weight:700}"
+        ".gm-nav{display:flex;align-items:center;gap:6px;padding:4px 7px;background:#ffffff;border-bottom:1px solid #dadce0}"
+        ".gm-nb{color:#5f6368;font-size:0.65rem;letter-spacing:0.15em;white-space:nowrap}"
+        ".gm-url{flex:1;background:#f1f3f4;border-radius:12px;padding:2px 9px;color:#3c4043;font-size:0.61rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".gm-av{background:#d93025;color:#fff;font-size:0.57rem;font-weight:700;padding:2px 6px;border-radius:9px}"
+        ".gm-body{display:grid;grid-template-columns:92px minmax(0,1fr);background:#f6f8fc}"
+        ".gm-sb{padding:7px 6px;display:flex;flex-direction:column;gap:3px;border-right:1px solid #e8eaed}"
+        ".gm-cmp{background:#c2e7ff;color:#001d35;font-weight:700;padding:4px 8px;border-radius:10px;text-align:center;margin-bottom:4px;font-size:0.62rem}"
+        ".gm-mi{padding:3px 7px;border-radius:10px;color:#444746;font-size:0.61rem;display:flex;justify-content:space-between}"
+        ".gm-mi.on{background:#d3e3fd;color:#041e49;font-weight:700}"
+        ".gm-list{background:#ffffff;display:flex;flex-direction:column;min-width:0}"
+        ".gm-row{display:grid;grid-template-columns:92px minmax(0,1fr) 36px;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid #eceff1;font-size:0.63rem}"
+        ".gm-row.un{background:#f2f6fc;font-weight:700}"
+        ".gm-row.hi{background:#fce8ee;font-weight:700;border-left:2px solid #d93025}"
+        ".gm-fr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
+        ".gm-sbj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
+        ".gm-sn{color:#5f6368;font-weight:400}"
+        ".gm-tm{color:#5f6368;font-size:0.59rem;text-align:right;font-variant-numeric:tabular-nums}";
+
+    body_t *gb = &m->bodies[BODY_GMAIL];
+    jbuf_t j;
+    jb_init(&j, g_jbuf, sizeof(g_jbuf));
+    jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-gmail\",\"flush\":true,\"title\":\"Chrome // Inbox (%d) - kitty@catmod.ing\"", unread);
+    if (include_geom) {
+        jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)gb->base_x, (int)gb->base_y, (int)gb->w);
+    }
+    jb_raw(&j, ",\"borderColor\":\"#8ab4f8\",\"background\":\"#ffffff\",\"headerBg\":\"#202124\",\"headerBorder\":\"#3c4043\",\"headerColor\":\"#e8eaed\",\"css\":");
+    jb_str(&j, CSS);
+    jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"gm-r\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tabs\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab on\"},\"c\":[\"Inbox (%d) - Gmail\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab\"},\"c\":[\"catmod.ing\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab\"},\"c\":[\"Last.fm\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab\"},\"c\":[\"+\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-nav\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-nb\"},\"c\":[\"< > R\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-url\"},\"c\":[\"https://mail.google.com/mail/u/0/#inbox\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-av\"},\"c\":[\"K\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-body\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-sb\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-cmp\"},\"c\":[\"Compose\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi on\"},\"c\":[{\"t\":\"span\",\"c\":[\"Inbox\"]},{\"t\":\"span\",\"c\":[\"%d\"]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Starred\"]},{\"t\":\"span\",\"c\":[\"6\"]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Sent\"]},{\"t\":\"span\",\"c\":[\"\"]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Spam\"]},{\"t\":\"span\",\"c\":[\"42\"]}]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-list\"},\"c\":[",
+              unread, unread);
+
+    if (post_blackout) {
+        jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"gm-row hi\"},\"c\":["
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"ordinateur\"]},"
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"ca va ? \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- personne d'autre ne peut avoir mon coeur\"]}]},"
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"02:01\"]}]},");
+    }
+    jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"gm-row un\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"ordinateur\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"comment je m'appelle \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- il sait · whoami: kitty\"]}]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:20\"]}]}"
+               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row un\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"Wana Decrypt0r\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Action required: .heart.COEUR \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- key: par_coeur\"]}]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:41\"]}]}"
+               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"SoulseekQt\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Transfer complete \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- 06 Fuck Mon Ordinateur.flac\"]}]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"01:06\"]}]}"
+               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"mailer-daemon\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Delivery Status (lp0) \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- coeur.ps 999 pages\"]}]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"01:36\"]}]}"
+               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"Last.fm\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Weekly report \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- #1 Ninajirachi (138 plays)\"]}]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:05\"]}]}"
+               "]}]}]}}");
     send_jb(fd, &j);
 }
 
@@ -1806,6 +1971,8 @@ static void step_motion(int fd, mv_t *m, float dt) {
         if (i == BODY_CUPS  && !m->cups_open) continue;
         if (i == BODY_ID    && !m->id_open) continue;
         if (i == BODY_DMESG && !m->dmesg_open) continue;
+        if (i == BODY_SLSK  && !m->slsk_open) continue;
+        if (i == BODY_GMAIL && !m->gmail_open) continue;
 
         body_t *b = &m->bodies[i];
         float min_x = 12.0f;
@@ -1853,7 +2020,7 @@ static void step_motion(int fd, mv_t *m, float dt) {
                 b->rot *= powf(0.85f, dt);
                 b->scale += (1.0f + bf * 0.06f - b->scale) * lerp22;
             } else {
-                int slot = (i == BODY_IRC) ? 0 : (i == BODY_HEART ? 1 : (i == BODY_WCRY ? 2 : 3));
+                int slot = (i == BODY_SLSK) ? 0 : (i == BODY_GMAIL ? 1 : (i == BODY_WCRY ? 2 : 3));
                 float ang = t * 0.72f + (float)slot * 1.570796f;
                 float cx = ((float)m->vp_w - b->w) * 0.5f;
                 float cy = ((float)m->vp_h - b->h - 36.0f) * 0.5f + 16.0f;
@@ -1880,14 +2047,15 @@ static void step_motion(int fd, mv_t *m, float dt) {
                     ty = ((float)m->vp_h - b->h - 36.0f) * 0.5f + 12.0f - k * 8.0f;
                 }
             } else if (m->act == 2 || m->act == 6 || m->act == 12) {
-                /* Clean 2-column editorial: Stage left, KiwiIRC right */
-                float total_w = m->bodies[BODY_STAGE].w + 28.0f + m->bodies[BODY_IRC].w;
+                /* Clean 2-column editorial: Stage left, KiwiIRC (Act 2) / SoulseekQt (Act 6) / Chrome Gmail (Act 12) right! */
+                int right_body = (m->act == 6) ? BODY_SLSK : (m->act == 12 ? BODY_GMAIL : BODY_IRC);
+                float total_w = m->bodies[BODY_STAGE].w + 28.0f + m->bodies[right_body].w;
                 float left0 = clamp_f(((float)m->vp_w - total_w) * 0.5f, 16.0f, (float)m->vp_w - total_w - 16.0f);
                 float mid_y = ((float)m->vp_h - 36.0f) * 0.5f + 14.0f;
                 if (i == BODY_STAGE) {
                     tx = left0;
                     ty = mid_y - b->h * 0.5f - k * 8.0f;
-                } else if (i == BODY_IRC) {
+                } else if (i == right_body) {
                     tx = left0 + m->bodies[BODY_STAGE].w + 28.0f;
                     ty = mid_y - b->h * 0.5f + k * 6.0f;
                 }
@@ -1991,6 +2159,8 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         set_computer_banner(fd, m, -1);
         if (m->id_open)    { unmount_id(fd, "fmo-id");    m->id_open = false; }
         if (m->dmesg_open) { unmount_id(fd, "fmo-dmesg"); m->dmesg_open = false; }
+        if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+        if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
         if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
         if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
         if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
@@ -2028,11 +2198,11 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
             if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+            if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             break;
 
         case 2: /* Verse 1A: clean 2-col editorial (CRT + KiwiIRC) */
-        case 6: /* Verse 2: eye of the storm */
-        case 12: /* Final groove */
             push_shader(fd, SHADER_HEARTBEAT, 0.10f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#06040c\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"mon ordinateur\"}\n");
@@ -2042,6 +2212,36 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
             if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+            if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
+            break;
+
+        case 6: /* Verse 2: eye of the storm (CRT + SoulseekQt live FLAC transfers!) */
+            push_shader(fd, SHADER_HEARTBEAT, 0.10f, false);
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#5bcefa\",\"bg\":\"#06050e\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"SoulseekQt\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"1411k\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":2}\n");
+            if (!m->slsk_open) { m->slsk_open = true; render_slsk_window(fd, m, true); }
+            if (m->irc_open)   { unmount_id(fd, "fmo-irc");   m->irc_open = false; }
+            if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
+            if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
+            if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
+            break;
+
+        case 12: /* Final groove: clean 2-col strip-back (CRT + Chrome Gmail inbox!) */
+            push_shader(fd, SHADER_HEARTBEAT, 0.10f, false);
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#06040c\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Inbox (138)\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"par coeur\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":2}\n");
+            if (!m->gmail_open) { m->gmail_open = true; render_gmail_window(fd, m, true); }
+            if (m->irc_open)    { unmount_id(fd, "fmo-irc");   m->irc_open = false; }
+            if (m->heart_open)  { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
+            if (m->wcry_open)   { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
+            if (m->cups_open)   { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
             break;
 
         case 3: /* Verse 1B: 3-piece editorial (+ par_coeur.exe) */
@@ -2050,6 +2250,8 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":4}\n");
             if (!m->irc_open)   { m->irc_open = true;   render_irc_window(fd, m, true); }
             if (!m->heart_open) { m->heart_open = true; render_heart_window(fd, m, true); opened_heart = true; }
+            if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+            if (m->gmail_open)  { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             break;
 
         case 4: /* CHORUS 1: Symmetrical Wana Decrypt0r Hero Altar */
@@ -2058,20 +2260,24 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Wana Decrypt0r 2.0\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"COEUR\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":6}\n");
-            if (m->irc_open)    { unmount_id(fd, "fmo-irc"); m->irc_open = false; }
-            if (m->cups_open)   { unmount_id(fd, "fmo-cups"); m->cups_open = false; }
+            if (m->irc_open)    { unmount_id(fd, "fmo-irc");   m->irc_open = false; }
+            if (m->cups_open)   { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+            if (m->gmail_open)  { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             if (!m->wcry_open)  { m->wcry_open = true;  render_wcry_window(fd, m, true); }
             if (!m->heart_open) { m->heart_open = true; render_heart_window(fd, m, true); opened_heart = true; }
             break;
 
-        case 5: /* POST-CHORUS 1: Pure 4-window DVD screensaver bounce!! */
+        case 5: /* POST-CHORUS 1: 5-window 60fps DVD screensaver bounce (+ SoulseekQt!) */
             push_shader(fd, SHADER_TUNNEL, 0.30f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#05d9e8\",\"bg\":\"#050810\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":6}\n");
-            if (m->irc_open)    { unmount_id(fd, "fmo-irc"); m->irc_open = false; }
+            if (m->irc_open)    { unmount_id(fd, "fmo-irc");   m->irc_open = false; }
+            if (m->gmail_open)  { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             if (!m->wcry_open)  { m->wcry_open = true;  render_wcry_window(fd, m, true); }
             if (!m->heart_open) { m->heart_open = true; render_heart_window(fd, m, true); opened_heart = true; }
             if (!m->cups_open)  { m->cups_open = true;  render_cups_window(fd, m, true); }
+            if (!m->slsk_open)  { m->slsk_open = true;  render_slsk_window(fd, m, true); }
             break;
 
         case 7: /* Stutter Build (1:22 -> 1:49): scrolling live dmesg -w hero console! */
@@ -2082,6 +2288,8 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->irc_open)   { unmount_id(fd, "fmo-irc");   m->irc_open = false; }
             if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+            if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             if (!m->wcry_open) { m->wcry_open = true; render_wcry_window(fd, m, true); }
             if (!m->dmesg_open) {
                 m->dmesg_open = true;
@@ -2105,28 +2313,32 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             }
             break;
 
-        case 10: /* CHORUS 2 CLIMAX: 5-window high-speed DVD bounce!! */
+        case 10: /* CHORUS 2 CLIMAX: 5-window 60fps DVD bounce (Stage + Wana + SoulseekQt + Chrome Gmail + KiwiIRC!) */
             push_shader(fd, SHADER_TUNNEL, 0.40f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ff2a6d\",\"bg\":\"#0c0208\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"mon ordinateur\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"<3\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":10}\n");
+            if (m->cups_open)   { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->heart_open)  { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
             if (!m->irc_open)   { m->irc_open = true;   render_irc_window(fd, m, true); }
-            if (!m->heart_open) { m->heart_open = true; render_heart_window(fd, m, true); opened_heart = true; }
             if (!m->wcry_open)  { m->wcry_open = true;  render_wcry_window(fd, m, true); }
-            if (!m->cups_open)  { m->cups_open = true;  render_cups_window(fd, m, true); }
+            if (!m->slsk_open)  { m->slsk_open = true;  render_slsk_window(fd, m, true); }
+            if (!m->gmail_open) { m->gmail_open = true; render_gmail_window(fd, m, true); }
             break;
 
-        case 11: /* Euphoria Peak (2:17): wide synchronized orbital galaxy */
+        case 11: /* Euphoria Peak (2:17): wide synchronized orbital galaxy (SoulseekQt + Chrome Gmail + Wana + Heart!) */
             push_shader(fd, SHADER_PRISM, 0.10f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#080612\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"catmod.ing\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"par coeur\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":6}\n");
-            if (!m->irc_open)   { m->irc_open = true;   render_irc_window(fd, m, true); }
+            if (m->irc_open)    { unmount_id(fd, "fmo-irc");   m->irc_open = false; }
+            if (m->cups_open)   { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
             if (!m->heart_open) { m->heart_open = true; render_heart_window(fd, m, true); opened_heart = true; }
             if (!m->wcry_open)  { m->wcry_open = true;  render_wcry_window(fd, m, true); }
-            if (m->cups_open)   { unmount_id(fd, "fmo-cups"); m->cups_open = false; }
+            if (!m->slsk_open)  { m->slsk_open = true;  render_slsk_window(fd, m, true); }
+            if (!m->gmail_open) { m->gmail_open = true; render_gmail_window(fd, m, true); }
             break;
 
         case 13: /* Outro: strip back to solo stage */
@@ -2136,6 +2348,8 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
             if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
+            if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+            if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             if (m->id_open)    { unmount_id(fd, "fmo-id");    m->id_open = false; }
             push_shader(fd, SHADER_VOID, 0.12f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#06050a\"}\n");
@@ -2232,6 +2446,11 @@ static void step_timeline(int fd, mv_t *m) {
                 m->cups_page = (m->cups_page + 19) % 999;
                 render_cups_window(fd, m, false);
             }
+        }
+        /* Keep SoulseekQt & Chrome Gmail live without thrashing Preact during 60fps DVD bounce */
+        if ((beat % 4) == 0) {
+            if (m->slsk_open)  render_slsk_window(fd, m, false);
+            if (m->gmail_open) render_gmail_window(fd, m, false);
         }
 
         if (m->act == 7) {
@@ -2345,6 +2564,8 @@ static void handle_event(int fd, mv_t *m, const char *line) {
         else if (strcmp(surf, "fmo-cups") == 0)    { m->cups_open = false; }
         else if (strcmp(surf, "fmo-id") == 0)      { m->id_open = false; }
         else if (strcmp(surf, "fmo-dmesg") == 0)   { m->dmesg_open = false; }
+        else if (strcmp(surf, "fmo-slsk") == 0)    { m->slsk_open = false; }
+        else if (strcmp(surf, "fmo-gmail") == 0)   { m->gmail_open = false; }
         return;
     }
 
@@ -2465,6 +2686,8 @@ int main(void) {
     init_body(&m, BODY_CUPS,  clamp_f((float)m.vp_w - 310.0f, 16.0f, 1130.0f), clamp_f((float)m.vp_h - 190.0f, 90.0f, 720.0f), 286.0f, 118.0f, -8.4f, -6.4f, 3);
     init_body(&m, BODY_ID,    clamp_f(((float)m.vp_w - 270.0f) * 0.5f, 16.0f, 1140.0f), 220.0f, 270.0f, 148.0f, 0.0f, 0.0f, 1);
     init_body(&m, BODY_DMESG, clamp_f(((float)m.vp_w - 660.0f) * 0.5f, 16.0f, 760.0f), 74.0f, 660.0f, 368.0f, 0.0f, 0.0f, 3);
+    init_body(&m, BODY_SLSK,  clamp_f((float)m.vp_w - 490.0f, 16.0f, 950.0f), 92.0f, 456.0f, 236.0f, -6.8f, 5.2f, 4);
+    init_body(&m, BODY_GMAIL, 42.0f, clamp_f((float)m.vp_h - 320.0f, 84.0f, 560.0f), 472.0f, 256.0f, 7.1f, -5.8f, 5);
 
     irc_add(&m, CUES[0].nick, CUES[0].color, CUES[0].line);
 

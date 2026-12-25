@@ -204,26 +204,26 @@ static const char *SHADER_DESKTOP =
     "  fragColor=vec4(clamp(col,0.0,1.0),1.0);\n"
     "}\n";
 
-/* 2. Collage Storm & DVD Drop: high-contrast chromatic grid + strobe pulse rings */
+/* 2. Collage Storm & DVD Drop: stark brutalist obsidian grid + sharp monochrome/crimson beat flashes (no synthwave tunnel!) */
 static const char *SHADER_COLLAGE =
     "#version 300 es\nprecision highp float;\n"
     "uniform vec2 u_res; uniform float u_time; uniform float u_glitch;\n"
     "uniform float u_bass; uniform float u_energy; out vec4 fragColor;\n"
     "void main(){\n"
     "  vec2 uv=gl_FragCoord.xy/u_res;\n"
-    "  vec2 p=(uv-0.5)*vec2(u_res.x/u_res.y,1.0);\n"
-    "  float r=length(p); float a=atan(p.y,p.x);\n"
-    "  float z=1.5/(r+0.07)-u_time*3.8;\n"
-    "  float ring=smoothstep(0.92,0.995,abs(sin(z*3.14159)));\n"
-    "  float spoke=smoothstep(0.96,0.996,abs(sin(a*8.0-u_time*0.5)));\n"
-    "  float fade=smoothstep(0.03,0.42,r);\n"
-    "  vec3 col=vec3(0.018,0.014,0.032);\n"
-    "  col+=vec3(0.96,0.14,0.44)*ring*fade*(0.42+u_bass*0.60);\n"
-    "  col+=vec3(0.14,0.82,0.98)*spoke*fade*(0.28+u_energy*0.42);\n"
-    "  float flash=step(0.88,fract(u_time*2.3))*u_glitch*0.14;\n"
-    "  col+=vec3(flash*0.8,flash*0.3,flash);\n"
+    "  vec2 p=uv-0.5;\n"
+    "  float gx=smoothstep(0.992,1.0,fract(uv.x*16.0));\n"
+    "  float gy=smoothstep(0.992,1.0,fract(uv.y*9.0));\n"
+    "  float crossX=exp(-abs(p.x)*220.0);\n"
+    "  float crossY=exp(-abs(p.y)*140.0);\n"
+    "  float hit=smoothstep(0.55,0.95,u_bass);\n"
+    "  vec3 col=vec3(0.022,0.024,0.032);\n"
+    "  col+=vec3(0.07,0.08,0.12)*(gx+gy)*(0.65+hit*0.8);\n"
+    "  col+=vec3(0.18,0.22,0.34)*(crossX+crossY)*(0.35+hit*0.65);\n"
+    "  float edge=smoothstep(0.46,0.50,max(abs(p.x),abs(p.y)));\n"
+    "  col+=mix(vec3(0.85,0.06,0.22),vec3(0.75,0.85,1.0),step(0.5,fract(u_time*1.15)))*edge*hit*0.45;\n"
     "  float scan=sin(gl_FragCoord.y*3.14159)*0.5+0.5;\n"
-    "  col*=1.0-0.14*scan;\n"
+    "  col*=1.0-0.08*scan;\n"
     "  fragColor=vec4(clamp(col,0.0,1.0),1.0);\n"
     "}\n";
 
@@ -314,7 +314,7 @@ typedef struct {
 
 static const cue_t CUES[] = {
     {      0, "*",          "#8be9fd", "fuck mon ordinateur", NULL, false },
-    {   2100, "ordinateur", "#f5a9b8", "fuck mon ordinateur", "ORDINATEUR", false },
+    {   2100, "ordinateur", "#f5a9b8", "fuck mon ordinateur", NULL, false },
     {   5100, "ordinateur", "#05d9e8", "i love my computer", NULL, false },
     {   6900, "ordinateur", "#5bcefa", "j'ai envie de fuck...", NULL, false },
     {  10400, "ordinateur", "#f5a9b8", "qu'est-ce que tu veux ecouter ?", "PAR COEUR", false },
@@ -545,6 +545,7 @@ typedef struct {
 
     int col_step;
     int col_mask;
+    int col_clear_ms;
     int search_until_ms;
 
     int wcry_count;
@@ -754,7 +755,7 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
 
             snprintf(css, sizeof(css),
                 "@keyframes fmoBn0{0%%{opacity:0;transform:scale(1.14)}9%%{opacity:1;transform:scale(1)}85%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.95)}}"
-                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960;padding:12px}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.34);pointer-events:none;z-index:960;padding:12px}"
                 ".bn-rn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 20px;max-width:96vw;animation:fmoBn0 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
                 ".rn-wd{display:inline-flex;align-items:center;gap:3px}"
                 ".rn-l{display:inline-flex;align-items:center;justify-content:center;line-height:0.95;box-shadow:3px 4px 0 rgba(0,0,0,0.52),0 6px 18px rgba(0,0,0,0.42);user-select:none}");
@@ -783,20 +784,20 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
             break;
         }
 
-        case 1: /* 0:46.25 — Authentic Classic Win98 Critical Dialog (True Proportions!) */
+        case 1: /* 0:46.25 — Authentic Classic Win98 Critical Dialog (Punchy Centerpiece!) */
             snprintf(css, sizeof(css),
-                "@keyframes fmoBn1{0%%{opacity:0;transform:scale(0.88)}8%%{opacity:1;transform:scale(1.02)}15%%{opacity:1;transform:scale(1)}86%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.96)}}"
-                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
-                ".bn-98{width:min(540px,92vw);background:#c0c0c0;color:#000;font-family:'MS Sans Serif',Tahoma,Arial,sans-serif;border-top:2px solid #ffffff;border-left:2px solid #ffffff;border-right:2px solid #000000;border-bottom:2px solid #000000;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080,10px 10px 0 rgba(0,0,0,0.48);padding:3px;animation:fmoBn1 1.32s ease-out forwards}"
-                ".bn-98t{background:linear-gradient(90deg,#000080 0%%,#1084d0 100%%);color:#fff;font-weight:700;font-size:0.78rem;padding:3px 5px 3px 7px;display:flex;justify-content:space-between;align-items:center}"
-                ".bn-98bs{display:flex;gap:2px}"
-                ".bn-98x{width:17px;height:15px;background:#c0c0c0;color:#000;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #000;border-bottom:1px solid #000;box-shadow:inset -1px -1px 0 #808080;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.64rem;line-height:1}"
-                ".bn-98b{display:flex;align-items:center;gap:16px;padding:22px 22px 18px}"
-                ".bn-98tx{display:flex;flex-direction:column;gap:4px}"
-                ".bn-98m{font-size:clamp(1.25rem,2.7vw,1.95rem);font-weight:700;letter-spacing:0.01em;color:#000;line-height:1.15}"
-                ".bn-98s{font-size:0.74rem;color:#222}"
-                ".bn-98f{display:flex;justify-content:center;gap:10px;padding:0 16px 16px}"
-                ".bn-98k{min-width:84px;text-align:center;background:#c0c0c0;color:#000;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #000;border-bottom:2px solid #000;box-shadow:inset -1px -1px 0 #808080;padding:4px 16px;font-size:0.74rem}"
+                "@keyframes fmoBn1{0%%{opacity:0;transform:scale(0.88)}8%%{opacity:1;transform:scale(1.03)}15%%{opacity:1;transform:scale(1)}86%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.96)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.48);pointer-events:none;z-index:960}"
+                ".bn-98{width:min(640px,92vw);background:#c0c0c0;color:#000;font-family:'MS Sans Serif',Tahoma,Arial,sans-serif;border-top:2px solid #ffffff;border-left:2px solid #ffffff;border-right:2px solid #000000;border-bottom:2px solid #000000;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080,14px 14px 0 rgba(0,0,0,0.58);padding:4px;animation:fmoBn1 1.32s ease-out forwards}"
+                ".bn-98t{background:linear-gradient(90deg,#000080 0%%,#1084d0 100%%);color:#fff;font-weight:700;font-size:0.86rem;padding:4px 6px 4px 8px;display:flex;justify-content:space-between;align-items:center}"
+                ".bn-98bs{display:flex;gap:3px}"
+                ".bn-98x{width:19px;height:17px;background:#c0c0c0;color:#000;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #000;border-bottom:1px solid #000;box-shadow:inset -1px -1px 0 #808080;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.7rem;line-height:1}"
+                ".bn-98b{display:flex;align-items:center;gap:20px;padding:28px 26px 22px}"
+                ".bn-98tx{display:flex;flex-direction:column;gap:5px}"
+                ".bn-98m{font-size:clamp(1.5rem,3.4vw,2.45rem);font-weight:700;letter-spacing:0.01em;color:#000;line-height:1.1}"
+                ".bn-98s{font-size:0.84rem;color:#222}"
+                ".bn-98f{display:flex;justify-content:center;gap:12px;padding:0 18px 18px}"
+                ".bn-98k{min-width:96px;text-align:center;background:#c0c0c0;color:#000;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #000;border-bottom:2px solid #000;box-shadow:inset -1px -1px 0 #808080;padding:5px 18px;font-size:0.82rem}"
                 ".bn-98k.def{outline:1px dotted #000;outline-offset:-5px;font-weight:700}");
             jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
             jb_str(&j, css);
@@ -837,7 +838,7 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
         case 3: /* 0:59.97 — Giant Real Google Search Autocomplete Dropdown! */
             snprintf(css, sizeof(css),
                 "@keyframes fmoBn3{0%%{opacity:0;transform:translateY(14px) scale(0.95)}10%%{opacity:1;transform:translateY(0) scale(1)}85%%{opacity:1;transform:translateY(0) scale(1)}100%%{opacity:0;transform:translateY(-8px) scale(0.98)}}"
-                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.44);pointer-events:none;z-index:960}"
                 ".bn-gs{width:min(760px,92vw);background:#ffffff;color:#202124;font-family:Arial,Roboto,-apple-system,sans-serif;border-radius:26px;box-shadow:0 18px 60px rgba(0,0,0,0.58),0 0 0 1px rgba(0,0,0,0.08);overflow:hidden;animation:fmoBn3 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
                 ".bn-gsq{display:flex;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid #e8eaed}"
                 ".bn-gst{font-size:clamp(1.3rem,3.4vw,2.6rem);font-weight:400;color:#202124;letter-spacing:-0.01em}"
@@ -881,7 +882,7 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
         case 5: /* 2:08.30 — Crisp Thermal Shipping Label + Real SVG Barcode! */
             snprintf(css, sizeof(css),
                 "@keyframes fmoBn5{0%%{opacity:0;transform:rotate(-2deg) scale(1.1)}9%%{opacity:1;transform:rotate(-1.2deg) scale(1)}85%%{opacity:1;transform:rotate(-1.2deg) scale(1)}100%%{opacity:0;transform:rotate(-1.2deg) scale(0.95)}}"
-                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.44);pointer-events:none;z-index:960}"
                 ".bn-lb{width:min(820px,94vw);background:#f4f3ee;color:#111111;font-family:'Helvetica Neue',Arial,sans-serif;border:3px solid #111111;box-shadow:0 20px 60px rgba(0,0,0,0.72);display:flex;flex-direction:column;animation:fmoBn5 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
                 ".bn-lbh{display:grid;grid-template-columns:82px minmax(0,1fr) 128px;border-bottom:3px solid #111}"
                 ".bn-lbb{background:#111;color:#f4f3ee;font-size:2.2rem;font-weight:900;display:flex;align-items:center;justify-content:center;padding:8px}"
@@ -1231,7 +1232,7 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"span\",\"c\":[\"Discord\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-cap\"},\"c\":["
                "{\"t\":\"span\",\"p\":{\"className\":\"dc-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"dc-cb\"},\"c\":[\"[]\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"dc-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
                "{\"t\":\"span\",\"p\":{\"className\":\"dc-cb x\"},\"c\":[\"x\"]}"
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-bd\"},\"c\":["
@@ -1336,7 +1337,7 @@ static void render_wiki_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-tab\"},\"c\":[\"W  Ordinateur - Wikipedia\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-cap\"},\"c\":["
                "{\"t\":\"span\",\"p\":{\"className\":\"wk-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"wk-cb\"},\"c\":[\"[]\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"wk-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
                "{\"t\":\"span\",\"p\":{\"className\":\"wk-cb\"},\"c\":[\"x\"]}"
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-url\"},\"c\":["
@@ -1365,27 +1366,47 @@ static void render_wiki_window(int fd, mv_t *m, bool include_geom) {
     send_jb(fd, &j);
 }
 
-/* 3. Real Google Search + French Dictionary + Image Grid ("il sait / ordinateur") */
+/* 3. Real Google Search + Synced French Dictionary + Authentic Web Results (zero gradient boxes!) */
 static void render_search_window(int fd, mv_t *m, bool include_geom) {
     if (!m->search_open) return;
     const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
 
+    const char *word = "il sait";
+    const char *phon = "/il sɛ/  ·  third-person singular of savoir";
+    const char *defn = "1. he knows; it knows.  2. see also: comment je m'appelle.";
+    if (strstr(cur->line, "ordinateur") != NULL || strstr(cur->line, "ordi") != NULL) {
+        word = "ordinateur";
+        phon = "/ɔʁ.di.na.tœʁ/  ·  noun · masculine";
+        defn = "1. computer; personal electronic machine.";
+    } else if (strstr(cur->line, "par coeur") != NULL) {
+        word = "par coeur";
+        phon = "/paʁ kœʁ/  ·  adverbial phrase";
+        defn = "1. by heart; memorized completely.";
+    } else if (strstr(cur->line, "mon coeur") != NULL) {
+        word = "mon coeur";
+        phon = "/mɔ̃ kœʁ/  ·  noun phrase · masculine";
+        defn = "1. my heart; nobody else can have it.";
+    }
+
     static const char *CSS =
         ".gs-w{background:#fff;color:#202124;font-family:Arial,sans-serif;font-size:0.62rem;border:1px solid #888;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".gs-tb{display:flex;align-items:center;justify-content:space-between;background:#dee1e6;padding:4px 0 0 6px}"
-        ".gs-tab{background:#fff;color:#202124;padding:3px 9px;border-radius:7px 7px 0 0;font-size:0.58rem;font-weight:600}"
+        ".gs-tab{background:#fff;color:#202124;padding:3px 9px;border-radius:7px 7px 0 0;font-size:0.58rem;font-weight:600;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
         ".gs-cap{display:flex;margin-top:-4px}"
         ".gs-cb{width:26px;height:22px;display:flex;align-items:center;justify-content:center;color:#333;font-size:0.64rem}"
         ".gs-top{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #ebebeb}"
         ".gs-g{font-size:0.9rem;font-weight:800;letter-spacing:-0.04em}"
         ".gs-q{flex:1;background:#fff;border:1px solid #dfe1e5;border-radius:16px;padding:4px 10px;font-size:0.64rem;color:#202124;box-shadow:0 1px 3px rgba(32,33,36,0.12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
-        ".gs-bd{padding:8px 11px;display:flex;flex-direction:column;gap:7px}"
+        ".gs-bd{padding:8px 11px;display:flex;flex-direction:column;gap:8px}"
         ".gs-dic{border:1px solid #dadce0;border-radius:8px;padding:7px 9px;background:#fff}"
-        ".gs-wd{font-size:0.96rem;font-weight:700;color:#202124}"
-        ".gs-ph{color:#5f6368;font-size:0.6rem;margin-bottom:4px}"
-        ".gs-df{font-size:0.62rem;color:#3c4043;line-height:1.38}"
-        ".gs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}"
-        ".gs-im{height:48px;border-radius:5px;display:flex;flex-direction:column;justify-content:flex-end;padding:4px 5px;font-size:0.54rem;font-weight:700;color:#fff;letter-spacing:0.03em}";
+        ".gs-wd{font-size:0.94rem;font-weight:700;color:#202124}"
+        ".gs-ph{color:#5f6368;font-size:0.58rem;margin-bottom:3px}"
+        ".gs-df{font-size:0.61rem;color:#3c4043;line-height:1.36}"
+        ".gs-res{display:flex;flex-direction:column;gap:7px}"
+        ".gs-r{display:flex;flex-direction:column;gap:1px}"
+        ".gs-ru{font-size:0.54rem;color:#4d5156}"
+        ".gs-rt{font-size:0.68rem;color:#1a0dab;font-weight:500}"
+        ".gs-rs{font-size:0.58rem;color:#4d5156;line-height:1.32}";
 
     body_t *sb = &m->bodies[BODY_SEARCH];
     jbuf_t j;
@@ -1398,10 +1419,12 @@ static void render_search_window(int fd, mv_t *m, bool include_geom) {
     jb_str(&j, CSS);
     jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"gs-w\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-tb os-drag\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-tab\"},\"c\":[\"comment je m'appelle - Google Search\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-tab\"},\"c\":[");
+    jb_str(&j, word);
+    jb_raw(&j, ",\" - Google Search\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-cap\"},\"c\":["
                "{\"t\":\"span\",\"p\":{\"className\":\"gs-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gs-cb\"},\"c\":[\"[]\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"gs-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
                "{\"t\":\"span\",\"p\":{\"className\":\"gs-cb\"},\"c\":[\"x\"]}"
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-top\"},\"c\":["
@@ -1416,14 +1439,23 @@ static void render_search_window(int fd, mv_t *m, bool include_geom) {
     jb_str(&j, cur->line);
     jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"gs-bd\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-dic\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-wd\"},\"c\":[\"il sait\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ph\"},\"c\":[\"/il sɛ/  ·  third-person singular of savoir\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-df\"},\"c\":[\"1. he knows; it knows.  2. see also: par coeur (by heart).\"]}"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-wd\"},\"c\":[");
+    jb_str(&j, word);
+    jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"gs-ph\"},\"c\":[");
+    jb_str(&j, phon);
+    jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"gs-df\"},\"c\":[");
+    jb_str(&j, defn);
+    jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"gs-res\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-r\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ru\"},\"c\":[\"en.wiktionary.org > wiki > savoir\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-rt\"},\"c\":[\"savoir - Wiktionary, the free dictionary\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-rs\"},\"c\":[\"French verb. il sait (third-person singular present): he knows, it knows.\"]}"
                "]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-grid\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#1a1030,#ff2a6d)\"}},\"c\":[\"MON ORDINATEUR\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#092038,#5bcefa)\"}},\"c\":[\"IL SAIT\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#24102a,#f5a9b8)\"}},\"c\":[\"PAR COEUR\"]}"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-r\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ru\"},\"c\":[\"en.wikipedia.org > wiki > Ordinateur\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-rt\"},\"c\":[\"Ordinateur - Wikipedia\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-rs\"},\"c\":[\"Car personne d'autre ne me connait par coeur.\"]}"
+               "]}"
                "]}]}]}}");
     send_jb(fd, &j);
 }
@@ -1483,7 +1515,7 @@ static void render_note_window(int fd, mv_t *m, bool include_geom) {
                "]},\"*coeur.txt - Notepad\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"np-cap\"},\"c\":["
                "{\"t\":\"span\",\"p\":{\"className\":\"np-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb\"},\"c\":[\"[]\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
                "{\"t\":\"span\",\"p\":{\"className\":\"np-cb x\"},\"c\":[\"x\"]}"
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"np-mn\"},\"c\":["
@@ -1552,7 +1584,7 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
         ".sq-tree{flex:1;min-width:0;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}"
         ".sq-scb{width:13px;background:#f0f0f0;border-left:1px solid #d4d4d4;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:1px 0;color:#555;font-size:0.46rem}"
         ".sq-sct{width:9px;height:44px;background:#cdcdcd}"
-        ".sq-hd,.sq-tr{display:grid;grid-template-columns:72px 24px 36px 104px minmax(0,1fr) 56px 86px;gap:4px;align-items:center;padding:1.5px 5px;font-size:0.58rem;white-space:nowrap}"
+        ".sq-hd,.sq-tr{display:grid;grid-template-columns:62px 22px 38px 88px minmax(150px,1fr) 60px 76px;gap:4px;align-items:center;padding:1.5px 5px;font-size:0.57rem;white-space:nowrap}"
         ".sq-hd{background:#f4f4f4;color:#222;border-bottom:1px solid #cfcfcf;padding:2px 5px}"
         ".sq-hd span{border-right:1px solid #d8d8d8;padding-right:3px;overflow:hidden;text-overflow:ellipsis}"
         ".sq-hd span:last-child{border-right:none}"
@@ -1579,7 +1611,7 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "]},\"SoulseekQt build 2024.2.1 [kitty]\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-cap\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb\"},\"c\":[\"-\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb\"},\"c\":[\"[]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb x\"},\"c\":[\"x\"]}"
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tb\"},\"c\":["
@@ -1741,7 +1773,7 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-cap\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb\"},\"c\":[\"-\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb\"},\"c\":[\"[]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb x\"},\"c\":[\"x\"]}"
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-nav\"},\"c\":["
@@ -1885,7 +1917,7 @@ static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
                   "]},\"Wana Decrypt0r 2.0\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-cap\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb\"},\"c\":[\"-\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb\"},\"c\":[\"[]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb x\"},\"c\":[\"x\"]}"
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-in\"},\"c\":["
@@ -1955,33 +1987,42 @@ static void dmesg_push_next(mv_t *m) {
 static void render_dmesg_window(int fd, mv_t *m, bool include_geom) {
     if (!m->dmesg_open) return;
     bool panic = (m->act == 8 || m->dmesg_script_idx >= 20);
-    const char *bdr = panic ? "#ff2a6d" : "#50fa7b";
-    const char *hbg = panic ? "#2a0912" : "#0b1a12";
-    const char *hcl = panic ? "#ffd0dc" : "#b8ffd0";
+    const char *bdr = panic ? "#d93025" : "#2f343f";
 
     static const char *CSS =
-        ".dm-r{height:352px;background:#05070a;color:#cfd6e0;font-size:0.68rem;line-height:1.42;padding:8px 10px;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:2px;font-variant-numeric:tabular-nums}"
+        ".dm-w{background:#0b0d12;color:#cfd6e0;font-family:Consolas,'JetBrains Mono',monospace;border:1px solid;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".dm-tb{background:#181b22;color:#b8c0ce;height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid #262b36;font-size:0.62rem;font-family:'Helvetica Neue',Arial,sans-serif}"
+        ".dm-dots{display:flex;gap:6px}"
+        ".dm-d{width:9px;height:9px;border-radius:50%}"
+        ".dm-r{height:352px;background:#07090d;color:#cfd6e0;font-size:0.68rem;line-height:1.42;padding:8px 10px;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:2px;font-variant-numeric:tabular-nums}"
         ".dm-ln{white-space:pre-wrap;word-break:break-word}"
         ".dm-ts{color:#50fa7b;margin-right:6px}"
         ".dm-sub{color:#8be9fd;margin-right:6px}"
-        ".dm-w{color:#ffb86c}"
+        ".dm-w2{color:#ffb86c}"
         ".dm-e{color:#ff5577;font-weight:700}";
 
     body_t *db = &m->bodies[BODY_DMESG];
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-dmesg\",\"flush\":true,\"title\":\"dmesg -w // rv64gc\"");
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-dmesg\",\"flush\":true,\"frameless\":true,\"title\":\"kitty@catmod: ~ (dmesg -w)\"");
     if (include_geom) {
         jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)db->base_x, (int)db->base_y, (int)db->w);
     }
-    jb_printf(&j, ",\"borderColor\":\"%s\",\"background\":\"#05070a\",\"headerBg\":\"%s\",\"headerBorder\":\"%s\",\"headerColor\":\"%s\",\"css\":",
-              bdr, hbg, bdr, hcl);
+    jb_raw(&j, ",\"css\":");
     jb_str(&j, CSS);
-    jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"dm-r\"},\"c\":[");
+    jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"dm-w\",\"style\":{\"borderColor\":\"%s\"}},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"dm-tb os-drag\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"dm-dots\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"dm-d\",\"style\":{\"background\":\"#ff5f56\"}}},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"dm-d\",\"style\":{\"background\":\"#ffbd2e\"}}},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"dm-d\",\"style\":{\"background\":\"#27c93f\"}}}"
+                  "]},{\"t\":\"span\",\"c\":[\"kitty@catmod: ~ — dmesg -w\"]},{\"t\":\"span\",\"c\":[\"tty0\"]}"
+                  "]},{\"t\":\"div\",\"p\":{\"className\":\"dm-r\"},\"c\":[",
+              bdr);
     for (int i = m->dmesg_n - 1; i >= 0; i--) {
         const dmesg_line_t *ln = &m->dmesg[i];
         if (i != m->dmesg_n - 1) jb_raw(&j, ",");
-        const char *cls = (ln->level == 2) ? "dm-e" : (ln->level == 1 ? "dm-w" : "");
+        const char *cls = (ln->level == 2) ? "dm-e" : (ln->level == 1 ? "dm-w2" : "");
         jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"dm-ln\"},\"c\":["
                    "{\"t\":\"span\",\"p\":{\"className\":\"dm-ts\"},\"c\":[");
         jb_str(&j, ln->ts);
@@ -1991,64 +2032,78 @@ static void render_dmesg_window(int fd, mv_t *m, bool include_geom) {
         jb_str(&j, ln->msg);
         jb_raw(&j, "]}]}");
     }
-    jb_raw(&j, "]}}");
+    jb_raw(&j, "]}]}}");
     send_jb(fd, &j);
 }
 
-/* ==================== 100x Infohazard 8-Slot Kinetic Collage Engine ==================== */
+static const slam_card_t *find_slam_card(const char *word, int fallback_idx) {
+    if (word) {
+        for (int i = 0; i < NUM_SLAM_CARDS; i++) {
+            if (strcmp(SLAM_CARDS[i].big, word) == 0) return &SLAM_CARDS[i];
+        }
+        if (strstr(word, "ORDINATEUR") != NULL || strstr(word, "ORDI") != NULL) return &SLAM_CARDS[1];
+        if (strstr(word, "COEUR") != NULL) return &SLAM_CARDS[3];
+        if (strstr(word, "SAIT") != NULL) return &SLAM_CARDS[2];
+        if (strstr(word, "ENVIE") != NULL) return &SLAM_CARDS[4];
+        if (strstr(word, "FRIENDS") != NULL) return &SLAM_CARDS[7];
+    }
+    return &SLAM_CARDS[fallback_idx % NUM_SLAM_CARDS];
+}
+
+/* ==================== 6-Archetype Authentic Internet Collage Engine ==================== */
 /*
  * Archetypes:
- *   0 = Giant Cropped Typographic Word-Slam (cropped Wikipedia / dictionary giant headline!)
- *   1 = Wikipedia Userbox Card ("This user may be alive or dead." etc.)
- *   2 = macOS Spotlight Quick-Search Bar
- *   3 = YouTube Comment Card
+ *   0 = Cropped Dictionary / Editorial Print Cutout (NO fake colored browser bar, exact matched sub!)
+ *   1 = Wikipedia Userbox Card
+ *   2 = Varied macOS Spotlight Search Bar
+ *   3 = Varied YouTube Comment Card
  *   4 = Win10 Red-X System Error Dialog
+ *   5 = Authentic Bluesky / Microblog Post Card
  */
 static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char *override_word) {
     slot = slot & 7;
     int idx = m->col_step++;
-    int kind = (force_kind >= 0) ? force_kind : (idx % 5);
+    int kind = (force_kind >= 0) ? force_kind : (idx % 6);
 
-    /* Spread all 8 slots edge-to-edge across the full viewport (dense Infohazard collage!) */
-    static const float POS_X[8] = { 0.03f, 0.56f, 0.24f, 0.66f, 0.08f, 0.42f, 0.16f, 0.52f };
-    static const float POS_Y[8] = { 0.05f, 0.07f, 0.36f, 0.46f, 0.54f, 0.16f, 0.20f, 0.58f };
+    static const float POS_X[8] = { 0.06f, 0.56f, 0.28f, 0.64f, 0.10f, 0.44f, 0.20f, 0.50f };
+    static const float POS_Y[8] = { 0.08f, 0.10f, 0.36f, 0.46f, 0.54f, 0.18f, 0.24f, 0.56f };
 
-    int w = (kind == 0) ? 410 : (kind == 2 ? 390 : (kind == 1 ? 290 : (kind == 3 ? 330 : 300)));
-    int jitter_x = ((idx * 53) % 70) - 35;
-    int jitter_y = ((idx * 37) % 50) - 25;
-    int x = clamp_int((int)(POS_X[slot] * (float)m->vp_w) + jitter_x, 10, clamp_int(m->vp_w - w - 12, 12, 1200));
-    int y = clamp_int((int)(POS_Y[slot] * (float)m->vp_h) + jitter_y, 12, clamp_int(m->vp_h - 170, 40, 720));
+    int w = (kind == 0) ? 400 : (kind == 2 ? 396 : (kind == 1 ? 290 : (kind == 3 ? 336 : (kind == 5 ? 344 : 308))));
+    int jitter_x = ((idx * 53) % 64) - 32;
+    int jitter_y = ((idx * 37) % 44) - 22;
+    int x = clamp_int((int)(POS_X[slot] * (float)m->vp_w) + jitter_x, 12, clamp_int(m->vp_w - w - 14, 14, 1500));
+    int y = clamp_int((int)(POS_Y[slot] * (float)m->vp_h) + jitter_y, 14, clamp_int(m->vp_h - 190, 40, 820));
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
 
     if (kind == 0) {
-        /* Giant Cropped Infohazard Word-Slam Card! */
-        const slam_card_t *sc = &SLAM_CARDS[idx % NUM_SLAM_CARDS];
+        /* Authentic Cropped Dictionary / Editorial Cutout (zero fake browser chrome, exact matched definition!) */
+        const slam_card_t *sc = find_slam_card(override_word, idx);
         const char *big = override_word ? override_word : sc->big;
+        bool dark = ((idx & 1) == 1);
+        const char *bg = dark ? "#0c0d11" : "#ffffff";
+        const char *fg = dark ? "#ffffff" : "#111111";
+        const char *bd = dark ? "#2e313d" : "#111111";
 
         static const char *CSS =
-            "@keyframes fmoSl{0%{transform:scale(1.16) rotate(-1.5deg);opacity:0.4}100%{transform:scale(1) rotate(0deg);opacity:1}}"
-            ".cs-w{border:2px solid;font-family:Georgia,'Times New Roman',serif;display:flex;flex-direction:column;user-select:none;overflow:hidden;animation:fmoSl 0.12s ease-out}"
-            ".cs-tb{height:20px;display:flex;align-items:center;justify-content:space-between;padding:0 7px;font-family:Arial,sans-serif;font-size:0.56rem;border-bottom:1px solid rgba(128,128,128,0.35)}"
-            ".cs-bd{padding:10px 14px 12px;display:flex;flex-direction:column;gap:4px}"
-            ".cs-big{font-size:clamp(1.7rem,3.4vw,2.75rem);font-weight:900;line-height:0.96;letter-spacing:-0.03em;text-transform:uppercase}"
-            ".cs-sub{font-family:Arial,sans-serif;font-size:0.59rem;opacity:0.78;display:flex;justify-content:space-between}";
+            "@keyframes fmoSl{0%{transform:scale(1.12);opacity:0.3}100%{transform:scale(1);opacity:1}}"
+            ".cs-w{border:1px solid;font-family:Georgia,'Times New Roman',serif;padding:14px 18px 12px;display:flex;flex-direction:column;gap:5px;user-select:none;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.55);animation:fmoSl 0.11s ease-out}"
+            ".cs-big{font-size:clamp(1.75rem,3.3vw,2.65rem);font-weight:700;line-height:0.96;letter-spacing:-0.03em}"
+            ".cs-hr{height:1px;background:currentColor;opacity:0.22;margin:2px 0}"
+            ".cs-sub{font-family:Arial,sans-serif;font-size:0.61rem;opacity:0.74;display:flex;justify-content:space-between;gap:8px}";
 
-        jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-col-%d\",\"flush\":true,\"frameless\":true,\"focus\":true,\"title\":\"collage\",\"x\":%d,\"y\":%d,\"width\":%d,\"css\":",
+        jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-col-%d\",\"flush\":true,\"frameless\":true,\"focus\":true,\"title\":\"Wiktionary\",\"x\":%d,\"y\":%d,\"width\":%d,\"css\":",
                   slot, x, y, w);
         jb_str(&j, CSS);
-        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"cs-w\",\"style\":{\"background\":\"%s\",\"color\":\"%s\",\"borderColor\":\"%s\"}},\"c\":["
-                      "{\"t\":\"div\",\"p\":{\"className\":\"cs-tb os-drag\",\"style\":{\"background\":\"%s\",\"color\":\"#fff\"}},\"c\":["
-                      "{\"t\":\"span\",\"c\":[\"en.wiktionary.org\"]},{\"t\":\"span\",\"c\":[\"- [] x\"]}"
-                      "]},"
-                      "{\"t\":\"div\",\"p\":{\"className\":\"cs-bd\"},\"c\":["
+        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"cs-w os-drag\",\"style\":{\"background\":\"%s\",\"color\":\"%s\",\"borderColor\":\"%s\"}},\"c\":["
                       "{\"t\":\"div\",\"p\":{\"className\":\"cs-big\"},\"c\":[",
-                  sc->bg, sc->fg, sc->accent, sc->accent);
+                  bg, fg, bd);
         jb_str(&j, big);
-        jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"cs-sub\"},\"c\":[{\"t\":\"span\",\"c\":[");
+        jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"cs-hr\"}},"
+                   "{\"t\":\"div\",\"p\":{\"className\":\"cs-sub\"},\"c\":[{\"t\":\"span\",\"c\":[");
         jb_str(&j, sc->sub);
-        jb_raw(&j, "]},{\"t\":\"span\",\"c\":[\"[edit]\"]}]}]}]}}");
+        jb_raw(&j, "]},{\"t\":\"span\",\"c\":[\"[edit]\"]}]}]}}");
     } else if (kind == 1) {
         /* Authentic Wikipedia Userbox Floating Card */
         const userbox_t *u = &USERBOXES[idx % NUM_USERBOXES];
@@ -2072,11 +2127,20 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
         jb_str(&j, u->body);
         jb_raw(&j, "]}]}]}}");
     } else if (kind == 2) {
-        /* macOS Spotlight Quick-Search Bar */
+        /* Varied macOS Spotlight Quick-Search Bar */
+        static const char *SP_HITS[4] = {
+            "coeur.txt",
+            "06 Fuck Mon Ordinateur.flac",
+            "Ordinateur — Wikipedia",
+            "il_sait.txt",
+        };
+        static const char *SP_CATS[4] = {
+            "Documents", "Music", "Safari", "Notes",
+        };
         const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
         static const char *CSS =
             ".sp-w{background:rgba(28,30,36,0.96);color:#f5f6fa;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;border:1px solid rgba(255,255,255,0.22);border-radius:10px;overflow:hidden;user-select:none}"
-            ".sp-in{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,0.12);font-size:0.96rem;font-weight:500}"
+            ".sp-in{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid rgba(255,255,255,0.12);font-size:0.94rem;font-weight:500}"
             ".sp-r{padding:6px 13px 8px;display:flex;justify-content:space-between;align-items:center;font-size:0.62rem;color:#aeb4c0;background:rgba(88,101,242,0.28)}"
             ".sp-rt{color:#fff;font-weight:600}";
 
@@ -2091,31 +2155,69 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
                    "]},{\"t\":\"span\",\"c\":[");
         jb_str(&j, override_word ? override_word : cur->line);
         jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"sp-r\"},\"c\":["
-                   "{\"t\":\"span\",\"p\":{\"className\":\"sp-rt\"},\"c\":[\"Top Hit — coeur.txt\"]},"
-                   "{\"t\":\"span\",\"c\":[\"Documents\"]}"
-                   "]}]}}");
+                   "{\"t\":\"span\",\"p\":{\"className\":\"sp-rt\"},\"c\":[\"Top Hit — ");
+        jb_raw(&j, SP_HITS[idx & 3]);
+        jb_raw(&j, "\"]},{\"t\":\"span\",\"c\":[\"");
+        jb_raw(&j, SP_CATS[idx & 3]);
+        jb_raw(&j, "\"]}]}]}}");
     } else if (kind == 3) {
-        /* Authentic YouTube Comment Card */
+        /* Varied YouTube Comment Card */
+        static const char *YT_HND[4] = { "@ordinateur", "@cannelle", "@kitty", "@par_coeur" };
+        static const char *YT_AV[4]  = { "O", "C", "K", "P" };
+        static const char *YT_COL[4] = { "#ff2a6d", "#3b82f6", "#ec4899", "#8b5cf6" };
+        static const char *YT_AGO[4] = { "2 minutes ago", "14 minutes ago", "1 hour ago", "3 days ago" };
+        static const char *YT_LK[4]  = { "138", "412", "64", "2.1K" };
+        int v = idx & 3;
         const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
         static const char *CSS =
             ".yt-w{background:#0f0f0f;color:#f1f1f1;font-family:Roboto,Arial,sans-serif;border:1px solid #303030;border-radius:8px;padding:10px 12px;display:flex;gap:10px;user-select:none}"
-            ".yt-av{width:28px;height:28px;border-radius:50%;background:#ff2a6d;color:#fff;font-weight:700;font-size:0.72rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}"
+            ".yt-av{width:28px;height:28px;border-radius:50%;color:#fff;font-weight:700;font-size:0.72rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}"
             ".yt-bd{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}"
             ".yt-hd{font-size:0.59rem;color:#aaaaaa;display:flex;gap:6px}"
             ".yt-hd b{color:#f1f1f1}"
             ".yt-tx{font-size:0.74rem;line-height:1.35;color:#fff}"
             ".yt-ac{font-size:0.57rem;color:#aaaaaa;display:flex;gap:12px;margin-top:2px}";
 
-        jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-col-%d\",\"flush\":true,\"frameless\":true,\"focus\":true,\"title\":\"YouTube Comment\",\"x\":%d,\"y\":%d,\"width\":%d,\"css\":",
+        jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-col-%d\",\"flush\":true,\"frameless\":true,\"focus\":true,\"title\":\"YouTube\",\"x\":%d,\"y\":%d,\"width\":%d,\"css\":",
                   slot, x, y, w);
         jb_str(&j, CSS);
-        jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"yt-w os-drag\"},\"c\":["
-                   "{\"t\":\"div\",\"p\":{\"className\":\"yt-av\"},\"c\":[\"O\"]},"
-                   "{\"t\":\"div\",\"p\":{\"className\":\"yt-bd\"},\"c\":["
-                   "{\"t\":\"div\",\"p\":{\"className\":\"yt-hd\"},\"c\":[{\"t\":\"b\",\"c\":[\"@ordinateur\"]},{\"t\":\"span\",\"c\":[\"2 minutes ago\"]}]},"
-                   "{\"t\":\"div\",\"p\":{\"className\":\"yt-tx\"},\"c\":[");
+        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"yt-w os-drag\"},\"c\":["
+                      "{\"t\":\"div\",\"p\":{\"className\":\"yt-av\",\"style\":{\"background\":\"%s\"}},\"c\":[\"%s\"]},"
+                      "{\"t\":\"div\",\"p\":{\"className\":\"yt-bd\"},\"c\":["
+                      "{\"t\":\"div\",\"p\":{\"className\":\"yt-hd\"},\"c\":[{\"t\":\"b\",\"c\":[\"%s\"]},{\"t\":\"span\",\"c\":[\"%s\"]}]},"
+                      "{\"t\":\"div\",\"p\":{\"className\":\"yt-tx\"},\"c\":[",
+                  YT_COL[v], YT_AV[v], YT_HND[v], YT_AGO[v]);
         jb_str(&j, cur->line);
-        jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"yt-ac\"},\"c\":[{\"t\":\"span\",\"c\":[\"^ 138\"]},{\"t\":\"span\",\"c\":[\"v\"]},{\"t\":\"span\",\"c\":[\"Reply\"]}]}]}]}}");
+        jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"yt-ac\"},\"c\":[{\"t\":\"span\",\"c\":[\"^ %s\"]},{\"t\":\"span\",\"c\":[\"v\"]},{\"t\":\"span\",\"c\":[\"Reply\"]}]}]}]}}",
+                  YT_LK[v]);
+    } else if (kind == 5) {
+        /* Authentic Microblog / Bluesky Post Card */
+        static const char *BS_NM[3]  = { "kitty", "ordinateur", "cannelle" };
+        static const char *BS_HD[3]  = { "@kitty.catmod.ing", "@ordinateur.bsky.social", "@cannelle.fr" };
+        static const char *BS_TM[3]  = { "1:38 AM", "2:06 AM", "3:14 AM" };
+        int v = idx % 3;
+        const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
+        static const char *CSS =
+            ".bs-w{background:#ffffff;color:#0f1419;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;border:1px solid #cfd9de;border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:6px;box-shadow:0 10px 28px rgba(0,0,0,0.45);user-select:none}"
+            ".bs-top{display:flex;align-items:center;gap:8px}"
+            ".bs-av{width:28px;height:28px;border-radius:50%;background:#0085ff;color:#fff;font-weight:700;font-size:0.72rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}"
+            ".bs-nm{font-weight:700;font-size:0.68rem;line-height:1.15}"
+            ".bs-hd{font-size:0.59rem;color:#536471}"
+            ".bs-tx{font-size:0.82rem;line-height:1.35;color:#0f1419}"
+            ".bs-ft{display:flex;justify-content:space-between;padding-top:5px;border-top:1px solid #eff3f4;font-size:0.58rem;color:#536471}";
+
+        jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-col-%d\",\"flush\":true,\"frameless\":true,\"focus\":true,\"title\":\"Bluesky\",\"x\":%d,\"y\":%d,\"width\":%d,\"css\":",
+                  slot, x, y, w);
+        jb_str(&j, CSS);
+        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bs-w os-drag\"},\"c\":["
+                      "{\"t\":\"div\",\"p\":{\"className\":\"bs-top\"},\"c\":["
+                      "{\"t\":\"div\",\"p\":{\"className\":\"bs-av\"},\"c\":[\"%c\"]},"
+                      "{\"t\":\"div\",\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"bs-nm\"},\"c\":[\"%s\"]},{\"t\":\"div\",\"p\":{\"className\":\"bs-hd\"},\"c\":[\"%s\"]}]}]},"
+                      "{\"t\":\"div\",\"p\":{\"className\":\"bs-tx\"},\"c\":[",
+                  (char)toupper((unsigned char)BS_NM[v][0]), BS_NM[v], BS_HD[v]);
+        jb_str(&j, cur->line);
+        jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"bs-ft\"},\"c\":[{\"t\":\"span\",\"c\":[\"%s\"]},{\"t\":\"span\",\"c\":[\"14 reposts · 138 likes\"]}]}]}}",
+                  BS_TM[v]);
     } else {
         /* Authentic Win10 Red-X System Error Dialog */
         const char *title = ERR_TITLES[idx % 6];
@@ -2151,6 +2253,9 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
 
     send_jb(fd, &j);
     m->col_mask |= (1 << slot);
+    if (m->act == 1 || m->act == 2) {
+        m->col_clear_ms = m->cur_ms + 2200;
+    }
 }
 
 /* ==================== 60fps Directed Choreography & DVD Bounce Engine ==================== */
@@ -2237,11 +2342,14 @@ static void step_motion(int fd, mv_t *m, float dt) {
             float trot = 0.0f;
 
             if (m->act == 1 || m->act == 2 || m->act == 3) {
-                /* Lived-in desktop: Discord left, Wikipedia top-right, Notepad bottom-left, Google center-right */
-                if (i == BODY_DISCORD) { tx = 24.0f; ty = 24.0f - k * 5.0f; }
-                else if (i == BODY_NOTE) { tx = 44.0f; ty = clamp_f(336.0f, 260.0f, max_y) + k * 4.0f; }
-                else if (i == BODY_WIKI) { tx = clamp_f((float)m->vp_w - b->w - 28.0f, 380.0f, max_x); ty = 28.0f + k * 5.0f; }
-                else if (i == BODY_SEARCH) { tx = clamp_f(((float)m->vp_w - b->w) * 0.56f, 20.0f, max_x); ty = clamp_f(310.0f, 180.0f, max_y) - k * 6.0f; }
+                /* Balanced centered workstation cluster (zero empty center void on 1080p/1440p!) */
+                float cl_w = clamp_f((float)m->vp_w - 64.0f, 960.0f, 1260.0f);
+                float cx0  = clamp_f(((float)m->vp_w - cl_w) * 0.5f, 20.0f, max_x);
+                float top0 = clamp_f(((float)m->vp_h - 620.0f) * 0.36f, 22.0f, 140.0f);
+                if (i == BODY_DISCORD) { tx = cx0; ty = top0 - k * 5.0f; }
+                else if (i == BODY_NOTE) { tx = cx0 + 44.0f; ty = clamp_f(top0 + 308.0f, 280.0f, max_y) + k * 4.0f; }
+                else if (i == BODY_WIKI) { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 480.0f, max_x); ty = top0 + 18.0f + k * 5.0f; }
+                else if (i == BODY_SEARCH) { tx = clamp_f(cx0 + cl_w - b->w - 42.0f, cx0 + 320.0f, max_x); ty = clamp_f(top0 + 292.0f, 220.0f, max_y) - k * 6.0f; }
             } else if (m->act == 4) {
                 /* Chorus 1: Wana Decrypt0r + Discord + Wikipedia framing the 8-slot collage storm! */
                 if (i == BODY_WCRY) { tx = clamp_f(((float)m->vp_w - b->w) * 0.5f, 16.0f, max_x); ty = clamp_f(((float)m->vp_h - b->h - 90.0f) * 0.45f, 20.0f, max_y) - k * 10.0f; glow = "#ff2a6d"; }
@@ -2501,7 +2609,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             spawn_collage(fd, m, 0, 0, "MON ORDINATEUR");
             spawn_collage(fd, m, 1, 1, NULL);
             spawn_collage(fd, m, 2, 0, "PAR COEUR");
-            spawn_collage(fd, m, 3, 3, NULL);
+            spawn_collage(fd, m, 3, 5, NULL);
             break;
 
         case 12: /* Final Groove: clean desktop return (Discord + Chrome Gmail live-compose + SoulseekQt) */
@@ -2561,6 +2669,7 @@ static void step_timeline(int fd, mv_t *m) {
             if (m->slsk_open)    render_slsk_window(fd, m, false);
             if (m->gmail_open)   render_gmail_window(fd, m, false);
             if (m->note_open)    render_note_window(fd, m, false);
+            if (m->search_open)  render_search_window(fd, m, false);
             if (m->hud_open)     render_hud_overlay(fd, m);
 
             if (c->trigger_search && m->act != 11) {
@@ -2585,6 +2694,13 @@ static void step_timeline(int fd, mv_t *m) {
         unmount_id(fd, "fmo-search");
         m->search_open = false;
         m->search_until_ms = 0;
+    }
+
+    /* Auto-dismiss temporary verse collage cards after 2.2s so they never linger over Discord/Wikipedia */
+    if (m->col_mask != 0 && (m->act == 1 || m->act == 2) &&
+        m->col_clear_ms > 0 && (m->cur_ms >= m->col_clear_ms || m->cur_ms < m->col_clear_ms - 5000)) {
+        clear_all_collages(fd, m);
+        m->col_clear_ms = 0;
     }
 
     /* All 9 vocal-synced "I LOVE MY COMPUTER" banners! */
@@ -2639,7 +2755,7 @@ static void step_timeline(int fd, mv_t *m) {
 
         /* Act 5 (Post-Chorus 1 DVD): collage stab every 2 beats on top of 60fps bouncing apps! */
         if (m->act == 5) {
-            if ((beat % 2) == 0) spawn_collage(fd, m, (beat / 2) & 3, (beat / 2) % 4, NULL);
+            if ((beat % 2) == 0) spawn_collage(fd, m, (beat / 2) & 3, (beat / 2) % 6, NULL);
             if ((beat % 4) == 0) {
                 send_str(fd, (beat & 4)
                     ? "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#05d9e8\"}\n"
@@ -2878,15 +2994,18 @@ int main(void) {
     m.banner_idx = -1;
     m.wcry_count = 138;
 
-    /* Base geometries + distinct diagonal DVD-bounce velocities for all 8 authentic native-OS windows */
-    init_body(&m, BODY_DISCORD, 24.0f,  24.0f,                                         516.0f, 286.0f,  7.4f,  5.6f, 1);
-    init_body(&m, BODY_NOTE,    44.0f,  clamp_f(336.0f, 180.0f, (float)m.vp_h - 310.0f), 436.0f, 206.0f,  6.2f, -4.9f, 2);
-    init_body(&m, BODY_WIKI,    clamp_f((float)m.vp_w - 576.0f, 24.0f, 920.0f), 28.0f,  548.0f, 258.0f, -8.1f,  6.0f, 3);
-    init_body(&m, BODY_SEARCH,  clamp_f((float)m.vp_w * 0.45f, 20.0f, 880.0f),  300.0f, 460.0f, 236.0f,  6.8f,  5.1f, 5);
-    init_body(&m, BODY_SLSK,    clamp_f((float)m.vp_w - 552.0f, 16.0f, 890.0f), 78.0f,  528.0f, 288.0f, -7.2f,  5.5f, 4);
-    init_body(&m, BODY_GMAIL,   38.0f,  clamp_f((float)m.vp_h - 390.0f, 60.0f, 490.0f), 506.0f, 318.0f,  7.6f, -6.1f, 5);
-    init_body(&m, BODY_WCRY,    clamp_f(((float)m.vp_w - 500.0f) * 0.5f, 16.0f, 880.0f), 72.0f, 500.0f, 272.0f, 8.3f, 6.4f, 0);
-    init_body(&m, BODY_DMESG,   clamp_f(((float)m.vp_w - 660.0f) * 0.5f, 16.0f, 760.0f), 28.0f, 660.0f, 384.0f, 0.0f, 0.0f, 3);
+    /* Centered workstation cluster base geometries + distinct diagonal DVD-bounce velocities */
+    float cl_w = clamp_f((float)m.vp_w - 64.0f, 960.0f, 1260.0f);
+    float cx0  = clamp_f(((float)m.vp_w - cl_w) * 0.5f, 20.0f, (float)m.vp_w - 600.0f);
+    float top0 = clamp_f(((float)m.vp_h - 620.0f) * 0.36f, 22.0f, 140.0f);
+    init_body(&m, BODY_DISCORD, cx0,                                               top0,                                                 552.0f, 286.0f,  7.4f,  5.6f, 1);
+    init_body(&m, BODY_NOTE,    cx0 + 44.0f,                                       clamp_f(top0 + 308.0f, 180.0f, (float)m.vp_h - 290.0f), 472.0f, 206.0f,  6.2f, -4.9f, 2);
+    init_body(&m, BODY_WIKI,    clamp_f(cx0 + cl_w - 580.0f, cx0 + 420.0f, (float)m.vp_w - 600.0f), top0 + 18.0f,                         580.0f, 258.0f, -8.1f,  6.0f, 3);
+    init_body(&m, BODY_SEARCH,  clamp_f(cx0 + cl_w - 530.0f, cx0 + 300.0f, (float)m.vp_w - 510.0f), clamp_f(top0 + 292.0f, 220.0f, (float)m.vp_h - 320.0f), 492.0f, 252.0f, 6.8f, 5.1f, 5);
+    init_body(&m, BODY_SLSK,    clamp_f((float)m.vp_w - 610.0f, 16.0f, 1280.0f),   78.0f,                                                584.0f, 288.0f, -7.2f,  5.5f, 4);
+    init_body(&m, BODY_GMAIL,   38.0f,                                             clamp_f((float)m.vp_h - 390.0f, 60.0f, 620.0f),       516.0f, 318.0f,  7.6f, -6.1f, 5);
+    init_body(&m, BODY_WCRY,    clamp_f(((float)m.vp_w - 500.0f) * 0.5f, 16.0f, 1280.0f), 72.0f,                                         500.0f, 272.0f,  8.3f,  6.4f, 0);
+    init_body(&m, BODY_DMESG,   clamp_f(((float)m.vp_w - 680.0f) * 0.5f, 16.0f, 1200.0f), 28.0f,                                         680.0f, 384.0f,  0.0f,  0.0f, 3);
 
     chat_add(&m, CUES[0].nick, CUES[0].color, CUES[0].line);
 

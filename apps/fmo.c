@@ -979,70 +979,118 @@ static void render_heart_window(int fd, mv_t *m, bool include_geom) {
 static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
     if (!m->slsk_open) return;
 
-    int p0 = clamp_int((m->cur_ms * 100) / TRACK_DUR_MS, 4, 100);
-    int p2 = clamp_int(((m->cur_ms - 35000) * 100) / (TRACK_DUR_MS - 35000), 0, 100);
-    int p3 = clamp_int(((m->cur_ms - 105000) * 100) / (TRACK_DUR_MS - 105000), 0, 100);
-    int dn_kb = 940 + ((m->cur_ms / 250) * 73) % 620;
-    int up_kb = 180 + ((m->cur_ms / 310) * 41) % 140;
+    int dl_cnt = 1 + ((m->cur_ms / 24000) % 4);
+    int ks_int = 3810 + ((m->cur_ms / 400) * 97) % 1420;
+    int ks_dec = ((m->cur_ms / 200) * 3) % 10;
 
     static const char *CSS =
-        ".sq-r{background:#dfe3e8;color:#1b2028;font-size:0.65rem;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
-        ".sq-tabs{display:flex;gap:1px;padding:4px 6px 0;background:#cdd3dc;border-bottom:1px solid #9aa3b0}"
-        ".sq-tab{padding:3px 8px;background:#d8dde4;color:#414a56;border:1px solid #a6aeb9;border-bottom:none;font-size:0.62rem}"
-        ".sq-tab.on{background:#f3f5f8;color:#11161d;font-weight:700;margin-bottom:-1px;padding-bottom:4px}"
-        ".sq-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 7px;background:#eef1f5;border-bottom:1px solid #b8c0cc;font-size:0.61rem}"
-        ".sq-q{background:#fff;border:1px solid #9fa8b6;padding:2px 6px;color:#1d242e;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
-        ".sq-spd{color:#2d5ea8;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}"
-        ".sq-tbl{background:#fff;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}"
-        ".sq-hd,.sq-row{display:grid;grid-template-columns:minmax(0,1.7fr) 78px 66px 78px;gap:6px;align-items:center;padding:3px 7px;border-bottom:1px solid #e6ebf0}"
-        ".sq-hd{background:#e7ebf0;color:#4a5462;font-weight:700;font-size:0.59rem;border-bottom:1px solid #bfc6d0}"
-        ".sq-row:nth-child(odd){background:#f6f8fb}"
-        ".sq-fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#141a22}"
-        ".sq-us{color:#526074;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.61rem}"
-        ".sq-st{font-size:0.6rem;white-space:nowrap}"
-        ".sq-st.ok{color:#1f8442;font-weight:700}"
-        ".sq-st.dl{color:#2062be;font-weight:600}"
-        ".sq-st.qu{color:#7a6834}"
-        ".sq-pb{height:10px;background:#e1e6ed;border:1px solid #aeb7c4;position:relative;overflow:hidden}"
-        ".sq-pf{height:100%;background:#327ae0}"
-        ".sq-pf.ok{background:#2ea054}"
-        ".sq-ft{display:flex;justify-content:space-between;padding:3px 7px;background:#d6dce4;border-top:1px solid #a8b0bc;color:#46505e;font-size:0.59rem}";
+        ".sq-r{background:#f0f0f0;color:#111;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:0.62rem;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".sq-tb{display:flex;align-items:center;gap:8px;padding:3px 6px;background:#f0f0f0;border-bottom:1px solid #d4d4d4;white-space:nowrap;overflow:hidden}"
+        ".sq-av{background:#e1e1e1;border:1px solid #adadad;padding:1px 7px;color:#111;font-weight:600;font-size:0.6rem}"
+        ".sq-ti{color:#222;font-size:0.59rem}"
+        ".sq-t1{display:flex;align-items:flex-end;gap:1px;padding:4px 6px 0;background:#f0f0f0}"
+        ".sq-tab{padding:2px 7px;background:#e4e4e4;color:#222;border:1px solid #bdbdbd;border-bottom:none;font-size:0.6rem}"
+        ".sq-tab.on{background:#fff;color:#000;border-color:#a8a8a8;margin-bottom:-1px;padding-bottom:3px;z-index:1}"
+        ".sq-pane{margin:0 5px 5px;padding:5px;background:#fff;border:1px solid #b5b5b5;display:flex;flex-direction:column;gap:4px}"
+        ".sq-t2{display:flex;align-items:flex-end;gap:1px;border-bottom:1px solid #c4c4c4}"
+        ".sq-t2 .sq-tab{padding:2px 6px;font-size:0.58rem}"
+        ".sq-sr{display:flex;align-items:center;gap:4px}"
+        ".sq-in{flex:1;background:#fff;border:1px solid #999;padding:2px 5px;color:#111;font-size:0.61rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".sq-btn{background:#e6e6e6;border:1px solid #a0a0a0;padding:2px 8px;color:#111;font-size:0.59rem;white-space:nowrap}"
+        ".sq-t3{display:flex;align-items:flex-end;border-bottom:1px solid #b8b8b8}"
+        ".sq-qtab{padding:2px 7px;background:#fff;border:1px solid #b8b8b8;border-bottom:none;margin-bottom:-1px;font-size:0.59rem;font-weight:600;color:#111}"
+        ".sq-tree{background:#fff;border:1px solid #b8b8b8;border-top:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}"
+        ".sq-hd,.sq-tr{display:grid;grid-template-columns:72px 24px 36px 118px minmax(0,1fr) 56px 92px;gap:4px;align-items:center;padding:1px 5px;font-size:0.58rem;white-space:nowrap}"
+        ".sq-hd{background:#f4f4f4;color:#222;border-bottom:1px solid #cfcfcf;padding:2px 5px}"
+        ".sq-hd span{border-right:1px solid #d8d8d8;padding-right:3px;overflow:hidden;text-overflow:ellipsis}"
+        ".sq-hd span:last-child{border-right:none}"
+        ".sq-tr span{overflow:hidden;text-overflow:ellipsis}"
+        ".sq-tr.sel{background:#0078d7;color:#fff}"
+        ".sq-sz{text-align:right}"
+        ".sq-ft{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding-top:2px;font-size:0.57rem;color:#333}"
+        ".sq-fi{width:76px;height:14px;background:#fff;border:1px solid #a8a8a8}";
 
     body_t *sb = &m->bodies[BODY_SLSK];
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-slsk\",\"flush\":true,\"title\":\"SoulseekQt 2024.2.1 // Transfers\"");
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-slsk\",\"flush\":true,\"title\":\"SoulseekQt build 2024.2.1 [kitty]\"");
     if (include_geom) {
         jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)sb->base_x, (int)sb->base_y, (int)sb->w);
     }
-    jb_raw(&j, ",\"borderColor\":\"#7b9ec8\",\"background\":\"#dfe3e8\",\"headerBg\":\"#253447\",\"headerBorder\":\"#182230\",\"headerColor\":\"#e6eef8\",\"css\":");
+    jb_raw(&j, ",\"borderColor\":\"#a8a8a8\",\"background\":\"#f0f0f0\",\"headerBg\":\"#ffffff\",\"headerBorder\":\"#d4d4d4\",\"headerColor\":\"#111111\",\"css\":");
     jb_str(&j, CSS);
     jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sq-r\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tabs\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Search\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab on\"},\"c\":[\"Transfers (5)\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tb\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-av\"},\"c\":[\"Available\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Order by Available [on]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Order by Fastest\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Expand Folders [on]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Add to Wishlist\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-t1\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Transfers [%d/0]\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Rooms\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Chat\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab on\"},\"c\":[\"Search\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Users\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Browse\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Options\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-bar\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-q\"},\"c\":[\"ninajirachi fuck mon ordinateur flac\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-spd\"},\"c\":[\"Dn %d KB/s · Up %d KB/s\"]}"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-pane\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-t2\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab on\"},\"c\":[\"Manual Searches\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Wish List Searches\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Received Searches\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tbl\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-hd\"},\"c\":[{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"User\"]},{\"t\":\"span\",\"c\":[\"Status\"]},{\"t\":\"span\",\"c\":[\"Progress\"]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"06 Fuck Mon Ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"cannelle_p2p\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st %s\"},\"c\":[\"%s\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf %s\",\"style\":{\"width\":\"%d%%\"}}}]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"I Love My Computer - cover.png\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"cannelle_p2p\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st ok\"},\"c\":[\"Finished\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf ok\",\"style\":{\"width\":\"100%%\"}}}]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"all_my_friends_are_inside_it.zip\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"ordinateur\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st %s\"},\"c\":[\"%s\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf %s\",\"style\":{\"width\":\"%d%%\"}}}]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"par_coeur_master_v3.wav\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"kitty_arch\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st %s\"},\"c\":[\"%s\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf %s\",\"style\":{\"width\":\"%d%%\"}}}]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-row\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"sq-fn\"},\"c\":[\"heart_dump_rv64gc.bin\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-us\"},\"c\":[\"catmod\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-st ok\"},\"c\":[\"Finished\"]},{\"t\":\"div\",\"p\":{\"className\":\"sq-pb\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-pf ok\",\"style\":{\"width\":\"100%%\"}}}]}]}"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-sr\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-in\"},\"c\":[\"ninajirachi fuck mon ordinateur\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Search\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Search target: All\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-ft\"},\"c\":[{\"t\":\"span\",\"c\":[\"Shares: 14,820 files · 16/44.1 FLAC\"]},{\"t\":\"span\",\"c\":[\"Port 51204 open\"]}]}"
-                  "]}}",
-              dn_kb, up_kb,
-              p0 >= 100 ? "ok" : "dl", p0 >= 100 ? "Finished" : "Downloading", p0 >= 100 ? "ok" : "", p0,
-              p2 >= 100 ? "ok" : (p2 > 0 ? "dl" : "qu"), p2 >= 100 ? "Finished" : (p2 > 0 ? "Downloading" : "Queued (1)"), p2 >= 100 ? "ok" : "", p2,
-              p3 >= 100 ? "ok" : (p3 > 0 ? "dl" : "qu"), p3 >= 100 ? "Finished" : (p3 > 0 ? "Downloading" : "Queued (2)"), p3 >= 100 ? "ok" : "", p3);
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-t3\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-qtab\"},\"c\":[\"ninajirachi  x\"]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tree\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-hd\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"User\"]},{\"t\":\"span\",\"c\":[\"Free\"]},{\"t\":\"span\",\"c\":[\"K/s\"]},"
+                  "{\"t\":\"span\",\"c\":[\"Folder\"]},{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Size\"]},{\"t\":\"span\",\"c\":[\"Attributes\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"v cannelle_p2p\"]},{\"t\":\"span\",\"c\":[\"Y\"]},{\"t\":\"span\",\"c\":[\"%d.%d\"]},"
+                  "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr sel\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"  v\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
+                  "{\"t\":\"span\",\"c\":[\"[2025] I Love My Computer/...\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
+                  "{\"t\":\"span\",\"c\":[\"01 London Song.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"28,412,904\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 2m58s\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
+                  "{\"t\":\"span\",\"c\":[\"06 Fuck Mon Ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"38,409,216\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m05s\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
+                  "{\"t\":\"span\",\"c\":[\"07 Infohazard.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"31,204,880\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m12s\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
+                  "{\"t\":\"span\",\"c\":[\"cover.jpg\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"1,969,722\"]},{\"t\":\"span\",\"c\":[\"\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"v ordinateur\"]},{\"t\":\"span\",\"c\":[\"Y\"]},{\"t\":\"span\",\"c\":[\"9999.9\"]},"
+                  "{\"t\":\"span\",\"c\":[\"[2025] par_coeur/...\"]},{\"t\":\"span\",\"c\":[\"heart_dump.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"13,800,420\"]},{\"t\":\"span\",\"c\":[\"24/96, 3m05s\"]}"
+                  "]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-ft\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Filter Help\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"-- saved filters v\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-fi\"}},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Clear\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Save Filter\"]}"
+                  "]}"
+                  "]}]}}",
+              dl_cnt, ks_int, ks_dec);
     send_jb(fd, &j);
 }
 
@@ -2686,7 +2734,7 @@ int main(void) {
     init_body(&m, BODY_CUPS,  clamp_f((float)m.vp_w - 310.0f, 16.0f, 1130.0f), clamp_f((float)m.vp_h - 190.0f, 90.0f, 720.0f), 286.0f, 118.0f, -8.4f, -6.4f, 3);
     init_body(&m, BODY_ID,    clamp_f(((float)m.vp_w - 270.0f) * 0.5f, 16.0f, 1140.0f), 220.0f, 270.0f, 148.0f, 0.0f, 0.0f, 1);
     init_body(&m, BODY_DMESG, clamp_f(((float)m.vp_w - 660.0f) * 0.5f, 16.0f, 760.0f), 74.0f, 660.0f, 368.0f, 0.0f, 0.0f, 3);
-    init_body(&m, BODY_SLSK,  clamp_f((float)m.vp_w - 490.0f, 16.0f, 950.0f), 92.0f, 456.0f, 236.0f, -6.8f, 5.2f, 4);
+    init_body(&m, BODY_SLSK,  clamp_f((float)m.vp_w - 536.0f, 16.0f, 900.0f), 92.0f, 512.0f, 266.0f, -6.8f, 5.2f, 4);
     init_body(&m, BODY_GMAIL, 42.0f, clamp_f((float)m.vp_h - 320.0f, 84.0f, 560.0f), 472.0f, 256.0f, 7.1f, -5.8f, 5);
 
     irc_add(&m, CUES[0].nick, CUES[0].color, CUES[0].line);

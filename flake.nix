@@ -699,8 +699,67 @@ EOF
         cat > root/etc/dropbear/banner << 'EOF'
   /\_/\   catmod.ing (rv64gc linux 6.18)
  ( o.o )  /dom (virtiofs) · /dev/dom0 (virtio-dom)
-  > ^ <   doom  badapple  procmon  synth  neofetch
+  > ^ <   cat ~/README  ·  doom  badapple  procmon  synth
 
+EOF
+
+        cat > root/root/README << 'EOF'
+catmod.ing // rv64gc linux 6.18.68 (running inside your browser via go-riscv)
+
+1. /dom — live bidirectional virtiofs mirror of this webpage
+   cat /dom/README
+   ls /dom
+   echo '#5bcefa' > /dom/theme/accent
+   echo bios > /dom/shader/preset         (seattle|bios|rv64|acid|crt|calm)
+   cat /dom/guestbook                     (read live guestbook entries)
+   echo 'you: hi from rv64' > /dom/guestbook
+
+2. /dev/dom0 — virtio-dom packet-framed Preact VDOM bridge
+   doom         shareware doom over /dev/dom0 canvas + web audio
+   badapple     30fps bad apple!! w/ guest-decoded ima-adpcm audio
+   procmon      live /proc monitor window
+   synth        browser web-audio synthesizer
+   counter      reactive preact counter driven from posix sh
+   ./hello-vdom.sh   18-line example showing how /dev/dom0 works
+
+3. utilities & networking
+   rave | matrix | killswitch | neofetch | vdom
+   open the taskbar 'tailscale' window to join your tailnet and ssh in.
+EOF
+
+        cat > root/root/hello-vdom.sh << 'EOF'
+#!/bin/sh
+# Minimal /dev/dom0 example: mount a live browser window from POSIX sh.
+# Close the window or press Ctrl-C and virtio_dom cleans it up automatically.
+exec 3<>/dev/dom0 || { echo "failed to open /dev/dom0" >&2; exit 1; }
+trap 'exec 3>&-; exit 0' INT TERM
+
+n=0
+draw() {
+  printf '{"op":"mount","id":"hello","title":"hello-vdom.sh","width":300,"tree":{"t":"div","p":{"style":{"display":"flex","flexDirection":"column","gap":"8px"}},"c":[{"t":"div","c":["driven by rv64gc pid %s over /dev/dom0"]},{"t":"button","p":{"className":"chip-btn chip-primary","onClick":"boop"},"c":["boop (%s)"]}]}}\n' "$$" "$n" >&3
+}
+
+draw
+printf 'hello-vdom.sh: mounted window (ctrl-c or close to exit)\n'
+while IFS= read -r ev <&3; do
+  case "$ev" in
+    *'"event":"close"'*) break ;;
+    *'"id":"boop"'*)
+      n=$((n + 1))
+      printf '{"op":"audio","freq":%s,"duration":0.07,"wave":"triangle"}\n' "$((330 + (n % 8) * 55))" >&3
+      draw
+      ;;
+  esac
+done
+exec 3>&-
+EOF
+        chmod +x root/root/hello-vdom.sh
+
+        cat > root/root/.06 << 'EOF'
+06 // par coeur
+
+turn your volume on and run:
+  fmo
 EOF
 
         cat > root/usr/share/shaders/acid.glsl << 'EOF'
@@ -864,7 +923,7 @@ case "$cmd" in
     echo "usage: dom <command>"
     echo "  theme <#accent> [#bg]          set css theme colors"
     echo "  shader <key> <0..1>            glitch|warp|scanlines|speed|hue"
-    echo "  shader preset <name>           kitty|acid|crt|calm"
+    echo "  shader preset <name>           seattle|bios|rv64|acid|crt|calm"
     echo "  frag <path.glsl>               load fragment shader"
     echo "  shimeji <add|multiply|clear>   manage desktop pets"
     echo "  win <title> <body...>          spawn window"
@@ -882,7 +941,7 @@ EOF
 
         cat > root/bin/killswitch << 'EOF'
 #!/bin/sh
-echo kitty > /dom/shader/preset
+echo seattle > /dom/shader/preset
 echo 0.14 > /dom/shader/glitch
 echo '#F5A9B8' > /dom/theme/accent
 echo '#0d0d0f' > /dom/theme/bg
@@ -903,7 +962,7 @@ for col in '#ff79c6' '#5bcefa' '#bd93f9' '#50fa7b' '#ffb86c' '#F5A9B8'; do
   sleep 1
 done
 echo 'catmod.ing' > /dom/title
-printf 'rave: done (echo kitty > /dom/shader/preset to reset)\n'
+printf 'rave: done (echo seattle > /dom/shader/preset to reset)\n'
 EOF
         chmod +x root/bin/rave
 
@@ -1329,10 +1388,10 @@ neofetch
 echo ""
 echo "linux 6.18.68 rv64gc · /dom (virtiofs) · /dev/dom0 (virtio-dom)"
 echo "  doom  badapple  procmon  synth  counter  vdom"
-echo "  ls /dom  |  echo '#bd93f9' > /dom/theme/accent"
+echo "  cat ~/README  |  ls /dom  |  cat /dom/guestbook"
 echo ""
 while true; do
-  setsid sh -c 'exec </dev/ttyS0 >/dev/ttyS0 2>&1; exec /bin/sh'
+  setsid sh -c 'cd /root && exec </dev/ttyS0 >/dev/ttyS0 2>&1; exec /bin/sh'
 done
 EOF
         chmod +x root/init

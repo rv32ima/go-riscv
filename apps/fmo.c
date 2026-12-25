@@ -730,51 +730,91 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
 
     switch (idx % 9) {
-        case 0: /* 0:05.10 — Cut-out Magazine Ransom Note!! */
+        case 0: { /* 0:05.10 — True Letter-by-Letter Cut-Out Magazine Ransom Note! */
+            static const char *RN_CH[15] = {
+                "I", "L", "O", "V", "E", "M", "Y", "C", "O", "M", "P", "U", "T", "E", "R"
+            };
+            static const char *RN_BG[15] = {
+                "#111111", "#f4ecd8", "#d61f2c", "#ffe135", "#1b263b",
+                "#f8f5ee", "#111111", "#e63946", "#faf3dd", "#141414",
+                "#ffd166", "#2b2d42", "#f1ebe1", "#c1121f", "#181818"
+            };
+            static const char *RN_FG[15] = {
+                "#ffffff", "#161412", "#fff7e6", "#111111", "#f8f9fa",
+                "#b80c09", "#ffe135", "#ffffff", "#111111", "#f5f0e1",
+                "#111111", "#ffffff", "#111111", "#fffdf5", "#ffffff"
+            };
+            static const char *RN_FF[15] = {
+                "Georgia,serif", "Impact,sans-serif", "'Courier New',monospace", "'Times New Roman',serif", "'Arial Black',sans-serif",
+                "Georgia,serif", "'Helvetica Neue',sans-serif", "'Courier New',monospace", "Impact,sans-serif", "Georgia,serif",
+                "'Arial Black',sans-serif", "'Times New Roman',serif", "'Courier New',monospace", "Georgia,serif", "Impact,sans-serif"
+            };
+            static const int RN_ROT[15] = { -8, 6, -5, 9, -4, 7, -9, -6, 5, -7, 8, -4, 6, -8, 5 };
+            static const int RN_DY[15]  = { -6, 5, -4, 7, -2, 6, -7, 4, -6, 5, -5, 7, -3, 6, -4 };
+
             snprintf(css, sizeof(css),
-                "@keyframes fmoBn0{0%%{opacity:0;transform:scale(1.16) rotate(-2deg)}10%%{opacity:1;transform:scale(1) rotate(0deg)}85%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.94)}}"
-                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
-                ".bn-rn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:18px 26px;background:repeating-linear-gradient(-4deg,rgba(236,226,204,0.92) 0px,rgba(236,226,204,0.92) 2px,rgba(222,210,186,0.92) 2px,rgba(222,210,186,0.92) 5px);border:2px solid #2b241c;box-shadow:0 12px 38px rgba(0,0,0,0.72),6px 6px 0 rgba(0,0,0,0.45);animation:fmoBn0 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
-                ".rn-c{display:inline-block;padding:6px 14px;line-height:1;box-shadow:3px 4px 0 rgba(0,0,0,0.38);user-select:none}"
-                ".rn-1{background:#111;color:#fff;font-family:Georgia,'Times New Roman',serif;font-weight:900;font-size:clamp(2rem,5.4vw,4.6rem);transform:rotate(-5deg);border:2px solid #fff}"
-                ".rn-2{background:#d61f2c;color:#fff7e6;font-family:'Arial Black',Impact,sans-serif;font-weight:900;font-size:clamp(2.1rem,5.8vw,4.9rem);transform:rotate(3.4deg);letter-spacing:0.06em}"
-                ".rn-3{background:#ffe135;color:#111;font-family:'Courier New',monospace;font-weight:900;font-size:clamp(1.9rem,4.9vw,4.2rem);transform:rotate(-3.8deg);border:2px dashed #111}"
-                ".rn-4{background:#f7f2e7;color:#141414;font-family:Georgia,serif;font-style:italic;font-weight:900;font-size:clamp(2rem,5.5vw,4.7rem);transform:rotate(2.2deg);border-top:4px solid #141414;border-bottom:4px solid #141414}");
+                "@keyframes fmoBn0{0%%{opacity:0;transform:scale(1.14)}9%%{opacity:1;transform:scale(1)}85%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.95)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960;padding:12px}"
+                ".bn-rn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 20px;max-width:96vw;animation:fmoBn0 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".rn-wd{display:inline-flex;align-items:center;gap:3px}"
+                ".rn-l{display:inline-flex;align-items:center;justify-content:center;line-height:0.95;box-shadow:3px 4px 0 rgba(0,0,0,0.52),0 6px 18px rgba(0,0,0,0.42);user-select:none}");
             jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
             jb_str(&j, css);
             jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-rn\"},\"c\":["
-                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-1\"},\"c\":[\"I\"]},"
-                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-2\"},\"c\":[\"LOVE\"]},"
-                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-3\"},\"c\":[\"MY\"]},"
-                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-4\"},\"c\":[\"COMPUTER\"]}"
-                       "]}]}}");
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-rn\"},\"c\":[");
+            /* Group into 4 words: [0..0] I, [1..4] LOVE, [5..6] MY, [7..14] COMPUTER */
+            static const int W_START[4] = { 0, 1, 5, 7 };
+            static const int W_END[4]   = { 1, 5, 7, 15 };
+            for (int w = 0; w < 4; w++) {
+                if (w > 0) jb_raw(&j, ",");
+                jb_raw(&j, "{\"t\":\"span\",\"p\":{\"className\":\"rn-wd\"},\"c\":[");
+                for (int k = W_START[w]; k < W_END[w]; k++) {
+                    if (k > W_START[w]) jb_raw(&j, ",");
+                    const char *fs = (k % 3 == 0) ? "clamp(2.2rem,5.8vw,5rem)" : ((k % 3 == 1) ? "clamp(1.85rem,4.7vw,4.1rem)" : "clamp(2.4rem,6.3vw,5.4rem)");
+                    const char *pad = (k % 2 == 0) ? "6px 11px 5px 10px" : "4px 9px 7px 12px";
+                    const char *bdr = (k % 4 == 0) ? "2px solid #fff" : ((k % 4 == 2) ? "2px dashed #111" : "1px solid rgba(0,0,0,0.45)");
+                    const char *it = (k == 3 || k == 9 || k == 13) ? "italic" : "normal";
+                    jb_printf(&j, "{\"t\":\"span\",\"p\":{\"className\":\"rn-l\",\"style\":{\"background\":\"%s\",\"color\":\"%s\",\"fontFamily\":\"%s\",\"fontSize\":\"%s\",\"fontStyle\":\"%s\",\"fontWeight\":\"900\",\"padding\":\"%s\",\"border\":\"%s\",\"transform\":\"translateY(%dpx) rotate(%ddeg)\"}},\"c\":[\"%s\"]}",
+                              RN_BG[k], RN_FG[k], RN_FF[k], fs, it, pad, bdr, RN_DY[k], RN_ROT[k], RN_CH[k]);
+                }
+                jb_raw(&j, "]}");
+            }
+            jb_raw(&j, "]}]}}");
             break;
+        }
 
-        case 1: /* 0:46.25 — Classic Windows 98 / Win32 System Alert Dialog */
+        case 1: /* 0:46.25 — Authentic Classic Win98 Critical Dialog (True Proportions!) */
             snprintf(css, sizeof(css),
-                "@keyframes fmoBn1{0%%{opacity:0;transform:scale(0.84)}9%%{opacity:1;transform:scale(1.03)}16%%{opacity:1;transform:scale(1)}85%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.95)}}"
+                "@keyframes fmoBn1{0%%{opacity:0;transform:scale(0.88)}8%%{opacity:1;transform:scale(1.02)}15%%{opacity:1;transform:scale(1)}86%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.96)}}"
                 ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
-                ".bn-98{width:min(820px,92vw);background:#c0c0c0;color:#000;font-family:'Segoe UI',Tahoma,Arial,sans-serif;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #404040;border-bottom:2px solid #404040;box-shadow:8px 8px 0 rgba(0,0,0,0.55);animation:fmoBn1 1.32s ease-out forwards}"
-                ".bn-98t{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;font-size:0.86rem;padding:4px 8px;display:flex;justify-content:space-between;align-items:center}"
-                ".bn-98x{background:#c0c0c0;color:#000;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #404040;border-bottom:1px solid #404040;padding:0 6px;font-weight:900;font-size:0.78rem}"
-                ".bn-98b{display:flex;align-items:center;justify-content:center;gap:18px;padding:24px 20px 18px}"
-                ".bn-98m{font-size:clamp(1.4rem,4.4vw,3.6rem);font-weight:900;letter-spacing:0.04em;color:#000}"
-                ".bn-98f{display:flex;justify-content:center;padding:0 0 14px}"
-                ".bn-98k{background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #404040;border-bottom:2px solid #404040;outline:1px dotted #000;outline-offset:-4px;padding:4px 36px;font-weight:700;font-size:0.82rem}");
+                ".bn-98{width:min(540px,92vw);background:#c0c0c0;color:#000;font-family:'MS Sans Serif',Tahoma,Arial,sans-serif;border-top:2px solid #ffffff;border-left:2px solid #ffffff;border-right:2px solid #000000;border-bottom:2px solid #000000;box-shadow:inset 1px 1px 0 #dfdfdf,inset -1px -1px 0 #808080,10px 10px 0 rgba(0,0,0,0.48);padding:3px;animation:fmoBn1 1.32s ease-out forwards}"
+                ".bn-98t{background:linear-gradient(90deg,#000080 0%%,#1084d0 100%%);color:#fff;font-weight:700;font-size:0.78rem;padding:3px 5px 3px 7px;display:flex;justify-content:space-between;align-items:center}"
+                ".bn-98bs{display:flex;gap:2px}"
+                ".bn-98x{width:17px;height:15px;background:#c0c0c0;color:#000;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #000;border-bottom:1px solid #000;box-shadow:inset -1px -1px 0 #808080;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:0.64rem;line-height:1}"
+                ".bn-98b{display:flex;align-items:center;gap:16px;padding:22px 22px 18px}"
+                ".bn-98tx{display:flex;flex-direction:column;gap:4px}"
+                ".bn-98m{font-size:clamp(1.25rem,2.7vw,1.95rem);font-weight:700;letter-spacing:0.01em;color:#000;line-height:1.15}"
+                ".bn-98s{font-size:0.74rem;color:#222}"
+                ".bn-98f{display:flex;justify-content:center;gap:10px;padding:0 16px 16px}"
+                ".bn-98k{min-width:84px;text-align:center;background:#c0c0c0;color:#000;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #000;border-bottom:2px solid #000;box-shadow:inset -1px -1px 0 #808080;padding:4px 16px;font-size:0.74rem}"
+                ".bn-98k.def{outline:1px dotted #000;outline-offset:-5px;font-weight:700}");
             jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
             jb_str(&j, css);
             jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
                        "{\"t\":\"div\",\"p\":{\"className\":\"bn-98\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98t\"},\"c\":[{\"t\":\"span\",\"c\":[\"ordinateur.exe\"]},{\"t\":\"span\",\"p\":{\"className\":\"bn-98x\"},\"c\":[\"x\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98t\"},\"c\":[{\"t\":\"span\",\"c\":[\"ordinateur.exe\"]},{\"t\":\"div\",\"p\":{\"className\":\"bn-98bs\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"bn-98x\"},\"c\":[\"?\"]},{\"t\":\"span\",\"p\":{\"className\":\"bn-98x\"},\"c\":[\"x\"]}]}]},"
                        "{\"t\":\"div\",\"p\":{\"className\":\"bn-98b\"},\"c\":["
-                       "{\"t\":\"svg\",\"p\":{\"width\":44,\"height\":44,\"viewBox\":\"0 0 32 32\"},\"c\":["
-                       "{\"t\":\"polygon\",\"p\":{\"points\":\"16,2 30,28 2,28\",\"fill\":\"#ffdd00\",\"stroke\":\"#000\",\"stroke-width\":2}},"
-                       "{\"t\":\"rect\",\"p\":{\"x\":14.6,\"y\":11,\"width\":2.8,\"height\":9,\"fill\":\"#000\"}},"
-                       "{\"t\":\"rect\",\"p\":{\"x\":14.6,\"y\":22,\"width\":2.8,\"height\":2.8,\"fill\":\"#000\"}}"
-                       "]},{\"t\":\"div\",\"p\":{\"className\":\"bn-98m\"},\"c\":[\"I LOVE MY COMPUTER\"]}]},"
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98f\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"bn-98k\"},\"c\":[\"OK\"]}]}"
-                       "]}]}}");
+                       "{\"t\":\"svg\",\"p\":{\"width\":38,\"height\":38,\"viewBox\":\"0 0 32 32\"},\"c\":["
+                       "{\"t\":\"circle\",\"p\":{\"cx\":16,\"cy\":16,\"r\":14,\"fill\":\"#ff0000\",\"stroke\":\"#800000\",\"stroke-width\":1.5}},"
+                       "{\"t\":\"path\",\"p\":{\"d\":\"M10 10 L22 22 M22 10 L10 22\",\"stroke\":\"#ffffff\",\"stroke-width\":3.4,\"stroke-linecap\":\"square\"}}"
+                       "]},{\"t\":\"div\",\"p\":{\"className\":\"bn-98tx\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98m\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98s\"},\"c\":[\"All my friends are inside it.\"]}"
+                       "]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98f\"},\"c\":["
+                       "{\"t\":\"span\",\"p\":{\"className\":\"bn-98k def\"},\"c\":[\"OK\"]},"
+                       "{\"t\":\"span\",\"p\":{\"className\":\"bn-98k\"},\"c\":[\"Cancel\"]}"
+                       "]}]}]}}");
             break;
 
         case 2: /* 0:53.11 — Wikipedia Serif Headline + [citation needed] */
@@ -794,66 +834,120 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
                        "]}]}}");
             break;
 
-        case 3: /* 0:59.97 — Early-2000s Rainbow Metallic WordArt! */
+        case 3: /* 0:59.97 — Giant Real Google Search Autocomplete Dropdown! */
             snprintf(css, sizeof(css),
-                "@keyframes fmoBn3{0%%{opacity:0;transform:rotate(-8deg) scale(0.4)}14%%{opacity:1;transform:rotate(-3.2deg) scale(1.06)}22%%{opacity:1;transform:rotate(-3.2deg) scale(1)}85%%{opacity:1;transform:rotate(-3.2deg) scale(1)}100%%{opacity:0;transform:rotate(-1deg) scale(1.18)}}"
+                "@keyframes fmoBn3{0%%{opacity:0;transform:translateY(14px) scale(0.95)}10%%{opacity:1;transform:translateY(0) scale(1)}85%%{opacity:1;transform:translateY(0) scale(1)}100%%{opacity:0;transform:translateY(-8px) scale(0.98)}}"
                 ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
-                ".bn-wa{font-family:Impact,'Arial Black',sans-serif;font-style:italic;font-weight:900;font-size:clamp(1.8rem,6.4vw,6.2rem);line-height:1;letter-spacing:0.03em;white-space:nowrap;padding:12px 24px;background:linear-gradient(180deg,#fff600 0%%,#ff2a85 38%%,#00e5ff 74%%,#ffffff 100%%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #100824;filter:drop-shadow(5px 5px 0 #1c0b3a) drop-shadow(0 0 24px rgba(255,42,133,0.75));animation:fmoBn3 1.32s cubic-bezier(0.16,1,0.3,1) forwards}");
+                ".bn-gs{width:min(760px,92vw);background:#ffffff;color:#202124;font-family:Arial,Roboto,-apple-system,sans-serif;border-radius:26px;box-shadow:0 18px 60px rgba(0,0,0,0.58),0 0 0 1px rgba(0,0,0,0.08);overflow:hidden;animation:fmoBn3 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".bn-gsq{display:flex;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid #e8eaed}"
+                ".bn-gst{font-size:clamp(1.3rem,3.4vw,2.6rem);font-weight:400;color:#202124;letter-spacing:-0.01em}"
+                ".bn-gsc{color:#1a73e8;font-weight:300}"
+                ".bn-gsl{display:flex;flex-direction:column;padding:8px 0 14px}"
+                ".bn-gsi{display:flex;align-items:center;gap:14px;padding:8px 22px;font-size:clamp(0.92rem,1.8vw,1.32rem);color:#202124}"
+                ".bn-gsi.hi{background:#f1f3f4}"
+                ".bn-gsi b{font-weight:700}");
             jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
             jb_str(&j, css);
             jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-wa\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
-                       "]}}");
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-gs\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-gsq\"},\"c\":["
+                       "{\"t\":\"svg\",\"p\":{\"width\":24,\"height\":24,\"viewBox\":\"0 0 24 24\"},\"c\":["
+                       "{\"t\":\"circle\",\"p\":{\"cx\":10.5,\"cy\":10.5,\"r\":6.5,\"fill\":\"none\",\"stroke\":\"#5f6368\",\"stroke-width\":2.2}},"
+                       "{\"t\":\"line\",\"p\":{\"x1\":15.5,\"y1\":15.5,\"x2\":21,\"y2\":21,\"stroke\":\"#5f6368\",\"stroke-width\":2.2,\"stroke-linecap\":\"round\"}}"
+                       "]},{\"t\":\"div\",\"p\":{\"className\":\"bn-gst\"},\"c\":[\"i love my computer\",{\"t\":\"span\",\"p\":{\"className\":\"bn-gsc\"},\"c\":[\"|\"]}]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-gsl\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-gsi hi\"},\"c\":[\"i love my computer \",{\"t\":\"b\",\"c\":[\"all my friends are inside it\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-gsi\"},\"c\":[\"i love my computer \",{\"t\":\"b\",\"c\":[\"par coeur\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-gsi\"},\"c\":[\"i love my computer \",{\"t\":\"b\",\"c\":[\"comment je m'appelle\"]}]}"
+                       "]}]}]}}");
             break;
 
-        case 4: /* 1:06.83 — Phosphor-Green VCR / Camcorder OSD ("PLAY >") */
+        case 4: /* 1:06.83 — Giant Crisp iMessage Blue Speech Bubble! */
             snprintf(css, sizeof(css),
-                "@keyframes fmoBn4{0%%{opacity:0}6%%{opacity:1}88%%{opacity:1}100%%{opacity:0}}"
+                "@keyframes fmoBn4{0%%{opacity:0;transform:translateY(22px) scale(0.86)}12%%{opacity:1;transform:translateY(0) scale(1.02)}20%%{opacity:1;transform:translateY(0) scale(1)}85%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:translateY(-10px) scale(0.96)}}"
                 ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
-                ".bn-vcr{width:100vw;padding:20px 32px;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.92) 0px,rgba(0,0,0,0.92) 2px,rgba(8,28,12,0.92) 2px,rgba(8,28,12,0.92) 4px);border-top:2px solid #39ff14;border-bottom:2px solid #39ff14;font-family:'Courier New',Consolas,monospace;color:#39ff14;text-shadow:0 0 12px rgba(57,255,20,0.85);display:flex;flex-direction:column;gap:6px;animation:fmoBn4 1.32s linear forwards}"
-                ".bn-vcrt{display:flex;justify-content:space-between;font-size:clamp(0.75rem,1.4vw,1.1rem);letter-spacing:0.16em}"
-                ".bn-vcrm{font-size:clamp(1.4rem,5.2vw,4.9rem);font-weight:900;letter-spacing:0.12em;text-align:center;white-space:nowrap}");
+                ".bn-im{display:flex;flex-direction:column;align-items:flex-end;gap:7px;max-width:92vw;animation:fmoBn4 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".bn-imb{background:#007aff;color:#ffffff;font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-serif;font-size:clamp(1.5rem,4.6vw,4rem);font-weight:600;letter-spacing:-0.015em;padding:18px 34px;border-radius:36px 36px 8px 36px;box-shadow:0 16px 48px rgba(0,122,255,0.48),0 6px 20px rgba(0,0,0,0.45);white-space:nowrap}"
+                ".bn-imd{font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:0.84rem;font-weight:600;color:rgba(255,255,255,0.88);text-shadow:0 1px 6px rgba(0,0,0,0.8);padding-right:6px}");
             jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
             jb_str(&j, css);
             jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-vcr\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-vcrt\"},\"c\":[{\"t\":\"span\",\"c\":[\"PLAY >\"]},{\"t\":\"span\",\"c\":[\"SP  01:06  CH 06\"]}]},"
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-vcrm\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-im\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-imb\"},\"c\":[\"i love my computer\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-imd\"},\"c\":[\"Delivered · 01:06\"]}"
                        "]}]}}");
             break;
 
-        case 5: /* 2:08.30 — Classic #0000aa Windows BSOD Strip */
+        case 5: /* 2:08.30 — Crisp Thermal Shipping Label + Real SVG Barcode! */
             snprintf(css, sizeof(css),
-                "@keyframes fmoBn5{0%%{opacity:0;transform:scaleY(0.15)}8%%{opacity:1;transform:scaleY(1)}86%%{opacity:1}100%%{opacity:0}}"
+                "@keyframes fmoBn5{0%%{opacity:0;transform:rotate(-2deg) scale(1.1)}9%%{opacity:1;transform:rotate(-1.2deg) scale(1)}85%%{opacity:1;transform:rotate(-1.2deg) scale(1)}100%%{opacity:0;transform:rotate(-1.2deg) scale(0.95)}}"
                 ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
-                ".bn-bs{width:100vw;background:#0000aa;color:#ffffff;font-family:'Courier New',Consolas,monospace;padding:24px 28px;border-top:3px solid #ffffff;border-bottom:3px solid #ffffff;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 0 60px rgba(0,0,170,0.8);animation:fmoBn5 1.32s steps(6) forwards}"
-                ".bn-bsp{background:#aaaaaa;color:#0000aa;font-weight:900;padding:2px 12px;font-size:0.86rem;letter-spacing:0.12em}"
-                ".bn-bsm{font-size:clamp(1.4rem,5.1vw,4.7rem);font-weight:900;letter-spacing:0.08em;text-align:center;white-space:nowrap}"
-                ".bn-bss{font-size:clamp(0.68rem,1.1vw,0.92rem);color:#d0d8ff;letter-spacing:0.05em}");
+                ".bn-lb{width:min(820px,94vw);background:#f4f3ee;color:#111111;font-family:'Helvetica Neue',Arial,sans-serif;border:3px solid #111111;box-shadow:0 20px 60px rgba(0,0,0,0.72);display:flex;flex-direction:column;animation:fmoBn5 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".bn-lbh{display:grid;grid-template-columns:82px minmax(0,1fr) 128px;border-bottom:3px solid #111}"
+                ".bn-lbb{background:#111;color:#f4f3ee;font-size:2.2rem;font-weight:900;display:flex;align-items:center;justify-content:center;padding:8px}"
+                ".bn-lbm{padding:8px 12px;font-size:0.72rem;font-weight:700;line-height:1.35;border-right:2px solid #111;display:flex;flex-direction:column;justify-content:center}"
+                ".bn-lbr{padding:8px 10px;font-family:Consolas,monospace;font-size:0.68rem;font-weight:700;display:flex;flex-direction:column;justify-content:center;text-align:right}"
+                ".bn-lbt{padding:16px 20px;font-size:clamp(1.6rem,5.2vw,4.6rem);font-weight:900;letter-spacing:-0.03em;line-height:0.96;text-align:center;border-bottom:3px solid #111;white-space:nowrap}"
+                ".bn-lbc{padding:10px 22px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}"
+                ".bn-lbn{font-family:Consolas,monospace;font-size:0.7rem;letter-spacing:0.28em;font-weight:700}");
             jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
             jb_str(&j, css);
             jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-bs\"},\"c\":["
-                       "{\"t\":\"span\",\"p\":{\"className\":\"bn-bsp\"},\"c\":[\"Windows\"]},"
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-bsm\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-bss\"},\"c\":[\"A fatal exception 0E has occurred at 0028:C0011E36.\"]}"
-                       "]}]}}");
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-lb\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-lbh\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-lbb\"},\"c\":[\"06\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-lbm\"},\"c\":[\"PRIORITY PAR COEUR\",{\"t\":\"span\",\"p\":{\"style\":{\"fontWeight\":\"400\"}},\"c\":[\"DEST: ORDINATEUR / CATMOD.ING\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-lbr\"},\"c\":[\"02:08.30\",{\"t\":\"span\",\"c\":[\"WT 0.06 KG\"]}]}"
+                       "]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-lbt\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-lbc\"},\"c\":["
+                       "{\"t\":\"svg\",\"p\":{\"width\":440,\"height\":36,\"viewBox\":\"0 0 220 36\",\"preserveAspectRatio\":\"none\"},\"c\":["
+                       "{\"t\":\"rect\",\"p\":{\"x\":2,\"y\":0,\"width\":4,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":9,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":14,\"y\":0,\"width\":6,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":24,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":29,\"y\":0,\"width\":4,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":37,\"y\":0,\"width\":7,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":48,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":53,\"y\":0,\"width\":5,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":62,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":67,\"y\":0,\"width\":3,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":74,\"y\":0,\"width\":6,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":84,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":90,\"y\":0,\"width\":4,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":98,\"y\":0,\"width\":7,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":109,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":115,\"y\":0,\"width\":5,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":124,\"y\":0,\"width\":3,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":131,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":137,\"y\":0,\"width\":6,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":147,\"y\":0,\"width\":4,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":155,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":161,\"y\":0,\"width\":7,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":172,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":178,\"y\":0,\"width\":5,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":187,\"y\":0,\"width\":3,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":194,\"y\":0,\"width\":6,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":204,\"y\":0,\"width\":2,\"height\":36,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":210,\"y\":0,\"width\":6,\"height\":36,\"fill\":\"#111\"}}"
+                       "]},{\"t\":\"div\",\"p\":{\"className\":\"bn-lbn\"},\"c\":[\"0600 1380 4347 8200 COEUR\"]}"
+                       "]}]}]}}");
             break;
 
-        case 6: /* 2:15.16 — Industrial Yellow/Black Hazard Caution Tape */
+        case 6: /* 2:15.16 — Stark Editorial Crimson Swiss Poster Slab */
             snprintf(css, sizeof(css),
-                "@keyframes fmoBn6{0%%{opacity:0;transform:rotate(2.6deg) scaleX(1.18) scaleY(0.08)}10%%{opacity:1;transform:rotate(2.6deg) scale(1)}85%%{opacity:1;transform:rotate(2.6deg) scale(1)}100%%{opacity:0;transform:rotate(2.6deg) scaleY(0.05)}}"
-                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;z-index:960}"
-                ".bn-hz{width:110vw;background:#ffd400;color:#111111;border-top:12px solid #111;border-bottom:12px solid #111;box-shadow:0 12px 42px rgba(0,0,0,0.75);animation:fmoBn6 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
-                ".bn-hzt{height:12px;background:repeating-linear-gradient(-45deg,#111 0px,#111 16px,#ffd400 16px,#ffd400 32px)}"
-                ".bn-hzm{padding:12px 16px;font-family:Impact,'Arial Black',sans-serif;font-size:clamp(1.6rem,5.6vw,5.4rem);font-weight:900;letter-spacing:0.1em;text-align:center;white-space:nowrap}");
+                "@keyframes fmoBn6{0%%{opacity:0;transform:scaleY(0.08)}9%%{opacity:1;transform:scaleY(1)}85%%{opacity:1;transform:scaleY(1)}100%%{opacity:0;transform:scaleY(0.06)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-cr{width:100vw;background:#d90429;color:#ffffff;padding:20px 28px;border-top:2px solid #ffffff;border-bottom:2px solid #ffffff;box-shadow:0 0 80px rgba(217,4,41,0.72);display:flex;flex-direction:column;gap:8px;animation:fmoBn6 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".bn-crm{display:flex;justify-content:space-between;font-family:'Helvetica Neue',Arial,sans-serif;font-size:0.7rem;font-weight:700;letter-spacing:0.18em;opacity:0.9}"
+                ".bn-crt{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:900;font-size:clamp(1.6rem,6.1vw,5.9rem);letter-spacing:-0.04em;line-height:0.92;text-align:center;white-space:nowrap}");
             jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
             jb_str(&j, css);
             jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hz\"},\"c\":["
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hzt\"}},"
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hzm\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
-                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hzt\"}}"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-cr\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-crm\"},\"c\":[{\"t\":\"span\",\"c\":[\"+ 02:15.16\"]},{\"t\":\"span\",\"c\":[\"PAR COEUR +\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-crt\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-crm\"},\"c\":[{\"t\":\"span\",\"c\":[\"+ MON ORDINATEUR\"]},{\"t\":\"span\",\"c\":[\"06 +\"]}]}"
                        "]}]}}");
             break;
 

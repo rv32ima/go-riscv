@@ -376,7 +376,7 @@ static const cue_t CUES[] = {
     {  41150, "*",          "#ff5555", "Wana Decrypt0r attached to /dev/dom0", "MON ORDINATEUR", false },
     {  44600, "ordinateur", "#ff2a6d", "personne d'autre ne me connait par coeur", "PAR COEUR", false },
     {  48050, "kitty",      "#f5a9b8", "mon ordinateur", "MON ORDINATEUR", false },
-    {  54900, "ordinateur", "#05d9e8", "i love my computer", "I LOVE MY COMPUTER", false },
+    {  54900, "ordinateur", "#05d9e8", "i love my computer", NULL, false },
     {  61800, "ordinateur", "#f5a9b8", "all my friends are inside it", "ALL MY FRIENDS ARE INSIDE IT", false },
 
     {  68550, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
@@ -392,7 +392,7 @@ static const cue_t CUES[] = {
 
     { 123450, "ordinateur", "#ff2a6d", "mon ordinateur", "MON ORDINATEUR", false },
     { 126900, "ordinateur", "#05d9e8", "car personne d'autre ne me connait par coeur", "PAR COEUR", false },
-    { 130350, "kitty",      "#f5a9b8", "i love my computer", "I LOVE MY COMPUTER", false },
+    { 130350, "kitty",      "#f5a9b8", "i love my computer", NULL, false },
     { 137250, "ordinateur", "#f5a9b8", "all my friends are inside it", "ALL MY FRIENDS ARE INSIDE IT", false },
 
     { 150900, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
@@ -540,7 +540,7 @@ typedef struct {
     int overlay_until_ms;
     const char *overlay_text;
     bool overlay_open;
-    bool banner_open;
+    int banner_idx;
 
     int trail_step;
     int pop_mask;
@@ -687,39 +687,74 @@ static void set_overlay_type(int fd, mv_t *m, const char *txt, int dur_ms) {
     send_jb(fd, &j);
 }
 
-static void set_computer_banner(int fd, mv_t *m, bool show) {
-    if (!show) {
-        if (m->banner_open) {
+/* Every single "i love my computer" vocal hit across the full track (exact 16-beat grid!) */
+static const int BANNER_STARTS_MS[] = {
+      5100, /* 0:05.10 — intro */
+     46250, /* 0:46.25 — chorus 1a */
+     53110, /* 0:53.11 — chorus 1b */
+     59970, /* 0:59.97 — post-chorus 1a (dvd) */
+     66830, /* 1:06.83 — post-chorus 1b (dvd) */
+    128300, /* 2:08.30 — chorus 2a (dvd climax) */
+    135160, /* 2:15.16 — chorus 2b */
+    142020, /* 2:22.02 — euphoria peak a */
+    148880, /* 2:28.88 — euphoria peak b */
+};
+static const int NUM_BANNERS = (int)(sizeof(BANNER_STARTS_MS) / sizeof(BANNER_STARTS_MS[0]));
+#define BANNER_DUR_MS 1350
+
+static int banner_idx_for_ms(int ms) {
+    for (int i = 0; i < NUM_BANNERS; i++) {
+        if (ms >= BANNER_STARTS_MS[i] && ms < BANNER_STARTS_MS[i] + BANNER_DUR_MS) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void set_computer_banner(int fd, mv_t *m, int idx) {
+    if (idx < 0) {
+        if (m->banner_idx >= 0) {
             unmount_id(fd, "fmo-banner");
-            m->banner_open = false;
+            m->banner_idx = -1;
         }
         return;
     }
-    if (m->banner_open) return;
-    m->banner_open = true;
+    if (m->banner_idx == idx) return;
+    if (m->banner_idx >= 0) {
+        unmount_id(fd, "fmo-banner");
+    }
+    /* Clear top overlay text so the full-screen banner owns the stage cleanly */
+    if (m->overlay_open) set_overlay_type(fd, m, NULL, 0);
+    m->banner_idx = idx;
     m->kick_env = 1.0f;
 
-    static const char *CSS =
-        "@keyframes fmoBnIn{"
-        "0%{opacity:0;transform:rotate(-2.2deg) scaleY(0.06) scaleX(1.12)}"
-        "9%{opacity:1;transform:rotate(-2.2deg) scaleY(1.08) scaleX(1.0)}"
-        "17%{opacity:1;transform:rotate(-2.2deg) scaleY(1.0) scaleX(1.0)}"
-        "84%{opacity:1;transform:rotate(-2.2deg) scaleY(1.0) scaleX(1.0)}"
-        "100%{opacity:0;transform:rotate(-2.2deg) scaleY(0.04) scaleX(1.06)}"
+    const char *tilt = (idx & 1) ? "2.2deg" : "-2.2deg";
+    const char *top_col = (idx & 1) ? "#5bcefa" : "#ff2a6d";
+    const char *bot_col = (idx & 1) ? "#ff2a6d" : "#5bcefa";
+
+    char css[2048];
+    snprintf(css, sizeof(css),
+        "@keyframes fmoBnIn%d{"
+        "0%%{opacity:0;transform:rotate(%s) scaleY(0.06) scaleX(1.12)}"
+        "9%%{opacity:1;transform:rotate(%s) scaleY(1.08) scaleX(1.0)}"
+        "17%%{opacity:1;transform:rotate(%s) scaleY(1.0) scaleX(1.0)}"
+        "84%%{opacity:1;transform:rotate(%s) scaleY(1.0) scaleX(1.0)}"
+        "100%%{opacity:0;transform:rotate(%s) scaleY(0.04) scaleX(1.06)}"
         "}"
-        "@keyframes fmoBnTxt{"
-        "0%{letter-spacing:0.32em;text-shadow:-12px 0 #5bcefa,12px 0 #ff2a6d,0 0 32px rgba(255,42,109,0.9)}"
-        "14%{letter-spacing:0.11em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
-        "100%{letter-spacing:0.13em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
+        "@keyframes fmoBnTxt%d{"
+        "0%%{letter-spacing:0.32em;text-shadow:-12px 0 #5bcefa,12px 0 #ff2a6d,0 0 32px rgba(255,42,109,0.9)}"
+        "14%%{letter-spacing:0.11em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
+        "100%%{letter-spacing:0.13em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
         "}"
         ".fmo-bn-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}"
-        ".fmo-bn{width:108vw;padding:16px 12px;background:repeating-linear-gradient(0deg,rgba(255,255,255,0.04) 0px,rgba(255,255,255,0.04) 1px,transparent 1px,transparent 3px),linear-gradient(90deg,rgba(8,5,14,0.94) 0%,rgba(28,6,22,0.96) 50%,rgba(8,5,14,0.94) 100%);border-top:2px solid #ff2a6d;border-bottom:2px solid #5bcefa;box-shadow:0 0 36px rgba(255,42,109,0.55),0 0 72px rgba(91,206,250,0.28);transform-origin:center center;animation:fmoBnIn 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
-        ".fmo-bn-txt{font-size:clamp(1.15rem,5.2vw,5.2rem);font-weight:900;line-height:1.05;color:#ffffff;text-align:center;white-space:nowrap;user-select:none;animation:fmoBnTxt 1.32s ease-out forwards}";
+        ".fmo-bn{width:108vw;padding:16px 12px;background:repeating-linear-gradient(0deg,rgba(255,255,255,0.04) 0px,rgba(255,255,255,0.04) 1px,transparent 1px,transparent 3px),linear-gradient(90deg,rgba(8,5,14,0.94) 0%%,rgba(28,6,22,0.96) 50%%,rgba(8,5,14,0.94) 100%%);border-top:2px solid %s;border-bottom:2px solid %s;box-shadow:0 0 36px rgba(255,42,109,0.55),0 0 72px rgba(91,206,250,0.28);transform-origin:center center;animation:fmoBnIn%d 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+        ".fmo-bn-txt{font-size:clamp(1.15rem,5.2vw,5.2rem);font-weight:900;line-height:1.05;color:#ffffff;text-align:center;white-space:nowrap;user-select:none;animation:fmoBnTxt%d 1.32s ease-out forwards}",
+        idx, tilt, tilt, tilt, tilt, tilt, idx, top_col, bot_col, idx, idx);
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
     jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
-    jb_str(&j, CSS);
+    jb_str(&j, css);
     jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn-wrap\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn-txt\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
@@ -1953,7 +1988,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         /* ACT 9: PURE PITCH-BLACK DEAD SILENCE FAKEOUT (2:01.80 -> 2:03.45) */
         clear_all_pops(fd, m);
         set_overlay_type(fd, m, NULL, 0);
-        set_computer_banner(fd, m, false);
+        set_computer_banner(fd, m, -1);
         if (m->id_open)    { unmount_id(fd, "fmo-id");    m->id_open = false; }
         if (m->dmesg_open) { unmount_id(fd, "fmo-dmesg"); m->dmesg_open = false; }
         if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
@@ -2164,8 +2199,8 @@ static void step_timeline(int fd, mv_t *m) {
     if (m->overlay_open && (m->cur_ms >= m->overlay_until_ms || m->cur_ms < m->overlay_until_ms - 6000)) {
         set_overlay_type(fd, m, NULL, 0);
     }
-    bool want_banner = (m->act == 1 && m->cur_ms >= 5100 && m->cur_ms < 6450);
-    if (want_banner != m->banner_open) {
+    int want_banner = (m->act != 9) ? banner_idx_for_ms(m->cur_ms) : -1;
+    if (want_banner != m->banner_idx) {
         set_computer_banner(fd, m, want_banner);
     }
     if (m->id_open && (m->cur_ms >= m->id_until_ms || m->cur_ms < m->id_until_ms - 4000)) {
@@ -2415,6 +2450,7 @@ int main(void) {
     m.last_hb = -1;
     m.last_disp_sec = -1;
     m.last_stage_scale = 1.0f;
+    m.banner_idx = -1;
     m.wcry_count = 138;
     m.cups_page = 1;
 

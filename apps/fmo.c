@@ -359,6 +359,7 @@ typedef struct {
 static const cue_t CUES[] = {
     {      0, "*",          "#8be9fd", "connected to #ordinateur (irc.catmod.ing:6697)", NULL, false },
     {   2000, "ordinateur", "#f5a9b8", "06 // fuck mon ordinateur", "MON ORDINATEUR", false },
+    {   5100, "ordinateur", "#05d9e8", "i love my computer", NULL, false },
     {   6900, "ordinateur", "#5bcefa", "j'ai envie de f***...", NULL, false },
     {  10400, "ordinateur", "#f5a9b8", "qu'est-ce que tu veux ecouter ?", "PAR COEUR", false },
 
@@ -539,6 +540,7 @@ typedef struct {
     int overlay_until_ms;
     const char *overlay_text;
     bool overlay_open;
+    bool banner_open;
 
     int trail_step;
     int pop_mask;
@@ -565,9 +567,11 @@ typedef struct {
     bool end_open;
 
     float kick_env;
+    float last_stage_scale;
     body_t bodies[NUM_BODIES];
     uint64_t last_motion_ms;
-    uint64_t last_canvas_ms;
+    uint64_t last_stage_cv_ms;
+    uint64_t last_heart_cv_ms;
     int last_disp_sec;
 } mv_t;
 
@@ -680,6 +684,46 @@ static void set_overlay_type(int fd, mv_t *m, const char *txt, int dur_ms) {
               m->vp_w);
     jb_str(&j, txt);
     jb_raw(&j, "]}}");
+    send_jb(fd, &j);
+}
+
+static void set_computer_banner(int fd, mv_t *m, bool show) {
+    if (!show) {
+        if (m->banner_open) {
+            unmount_id(fd, "fmo-banner");
+            m->banner_open = false;
+        }
+        return;
+    }
+    if (m->banner_open) return;
+    m->banner_open = true;
+    m->kick_env = 1.0f;
+
+    static const char *CSS =
+        "@keyframes fmoBnIn{"
+        "0%{opacity:0;transform:rotate(-2.2deg) scaleY(0.06) scaleX(1.12)}"
+        "9%{opacity:1;transform:rotate(-2.2deg) scaleY(1.08) scaleX(1.0)}"
+        "17%{opacity:1;transform:rotate(-2.2deg) scaleY(1.0) scaleX(1.0)}"
+        "84%{opacity:1;transform:rotate(-2.2deg) scaleY(1.0) scaleX(1.0)}"
+        "100%{opacity:0;transform:rotate(-2.2deg) scaleY(0.04) scaleX(1.06)}"
+        "}"
+        "@keyframes fmoBnTxt{"
+        "0%{letter-spacing:0.32em;text-shadow:-12px 0 #5bcefa,12px 0 #ff2a6d,0 0 32px rgba(255,42,109,0.9)}"
+        "14%{letter-spacing:0.11em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
+        "100%{letter-spacing:0.13em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
+        "}"
+        ".fmo-bn-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}"
+        ".fmo-bn{width:108vw;padding:16px 12px;background:repeating-linear-gradient(0deg,rgba(255,255,255,0.04) 0px,rgba(255,255,255,0.04) 1px,transparent 1px,transparent 3px),linear-gradient(90deg,rgba(8,5,14,0.94) 0%,rgba(28,6,22,0.96) 50%,rgba(8,5,14,0.94) 100%);border-top:2px solid #ff2a6d;border-bottom:2px solid #5bcefa;box-shadow:0 0 36px rgba(255,42,109,0.55),0 0 72px rgba(91,206,250,0.28);transform-origin:center center;animation:fmoBnIn 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+        ".fmo-bn-txt{font-size:clamp(1.15rem,5.2vw,5.2rem);font-weight:900;line-height:1.05;color:#ffffff;text-align:center;white-space:nowrap;user-select:none;animation:fmoBnTxt 1.32s ease-out forwards}";
+
+    jbuf_t j;
+    jb_init(&j, g_jbuf, sizeof(g_jbuf));
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+    jb_str(&j, CSS);
+    jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn-wrap\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn-txt\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
+               "]}]}}");
     send_jb(fd, &j);
 }
 
@@ -1684,31 +1728,40 @@ static void draw_heart_canvas(int fd, mv_t *m) {
 
 /* ==================== 30fps Directed Choreography & DVD Bounce Engine ==================== */
 
-static void step_motion(int fd, mv_t *m) {
+static void step_motion(int fd, mv_t *m, float dt) {
     if (m->act == 9) return; /* Dead silence fakeout: frozen */
 
     float t = (float)m->cur_ms / 1000.0f;
     float bf = (float)m->bass / 255.0f;
     float k  = m->kick_env;
-    m->kick_env *= 0.72f;
+    m->kick_env *= powf(0.72f, dt);
 
-    /* Subtle, crisp desktop camera kick punch (zero random shake, zero strobe) */
+    bool dvd_mode = (m->act == 5 || m->act == 10);
+
+    /* Subtle desktop camera kick punch on non-DVD acts only (never re-scale parent during 60fps DVD bounce!) */
     {
         float cs = 1.0f;
-        if (m->act == 4 || m->act == 5 || m->act == 10) cs = 1.0f + k * 0.022f;
-        else if (m->act == 11) cs = 1.0f + bf * 0.018f;
+        if (m->act == 4) cs = 1.0f + k * 0.020f;
+        else if (m->act == 11) cs = 1.0f + bf * 0.016f;
         else if (m->act == 1 || m->act == 3) cs = 1.0f + k * 0.014f;
-        char sfx[160];
-        snprintf(sfx, sizeof(sfx), "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":%.3f,\"invert\":0}\n", cs);
-        send_str(fd, sfx);
+        if (cs < 1.002f) cs = 1.0f;
+        if (fabsf(cs - m->last_stage_scale) > 0.002f) {
+            m->last_stage_scale = cs;
+            if (cs == 1.0f) {
+                send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"reset\":true}\n");
+        m->last_stage_scale = 1.0f;
+            } else {
+                char sfx[128];
+                snprintf(sfx, sizeof(sfx), "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":%.3f,\"invert\":0}\n", cs);
+                send_str(fd, sfx);
+            }
+        }
     }
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
     jb_raw(&j, "{\"op\":\"desktop\",\"action\":\"xform\",\"items\":[");
     bool first = true;
-
-    bool dvd_mode = (m->act == 5 || m->act == 10);
 
     for (int i = 0; i < NUM_BODIES; i++) {
         if (i == BODY_STAGE && !m->stage_open) continue;
@@ -1730,11 +1783,11 @@ static void step_motion(int fd, mv_t *m) {
         const char *glow = "";
 
         if (dvd_mode && i != BODY_ID) {
-            /* PURE DVD / CRT SCREENSAVER EDGE-TO-EDGE BOUNCE WITH COLOR-CYCLING WALL HITS!! */
+            /* PURE 60fps dt-SCALED DVD / CRT SCREENSAVER EDGE-TO-EDGE BOUNCE!! */
             float spd = (m->act == 10) ? 1.35f : 1.05f;
             float surge = 1.0f + k * 0.45f;
-            b->px += b->vx * spd * surge;
-            b->py += b->vy * spd * surge;
+            b->px += b->vx * spd * surge * dt;
+            b->py += b->vy * spd * surge * dt;
 
             bool bounced = false;
             if (b->px <= min_x) { b->px = min_x; b->vx =  fabsf(b->vx); bounced = true; }
@@ -1744,21 +1797,26 @@ static void step_motion(int fd, mv_t *m) {
 
             if (bounced) {
                 b->color_idx = (b->color_idx + 1) % NUM_DVD_COLORS;
-                b->scale = 1.11f;
-                b->rot = (b->vx > 0.0f) ? 4.5f : -4.5f;
+                b->scale = 1.09f;
+                b->rot = (b->vx > 0.0f) ? 4.2f : -4.2f;
             }
-            b->rot *= 0.90f;
-            b->scale += (1.0f - b->scale) * 0.22f;
+            float decay = powf(0.84f, dt);
+            b->rot *= decay;
+            if (fabsf(b->rot) < 0.08f) b->rot = 0.0f;
+            b->scale = 1.0f + (b->scale - 1.0f) * powf(0.78f, dt);
+            if (fabsf(b->scale - 1.0f) < 0.002f) b->scale = 1.0f;
             glow = DVD_COLORS[b->color_idx];
         } else if (m->act == 11 && i != BODY_ID) {
             /* EUPHORIA PEAK: wide, clean, non-overlapping circular orbit around centered stage */
+            float lerp14 = 1.0f - powf(0.86f, dt);
+            float lerp22 = 1.0f - powf(0.78f, dt);
             if (i == BODY_STAGE) {
                 float cx = ((float)m->vp_w - b->w) * 0.5f;
                 float cy = ((float)m->vp_h - b->h - 36.0f) * 0.5f + 16.0f;
-                b->px += (cx - b->px) * 0.14f;
-                b->py += (cy - b->py) * 0.14f;
-                b->rot *= 0.85f;
-                b->scale += (1.0f + bf * 0.06f - b->scale) * 0.22f;
+                b->px += (cx - b->px) * lerp14;
+                b->py += (cy - b->py) * lerp14;
+                b->rot *= powf(0.85f, dt);
+                b->scale += (1.0f + bf * 0.06f - b->scale) * lerp22;
             } else {
                 int slot = (i == BODY_IRC) ? 0 : (i == BODY_HEART ? 1 : (i == BODY_WCRY ? 2 : 3));
                 float ang = t * 0.72f + (float)slot * 1.570796f;
@@ -1768,10 +1826,10 @@ static void step_motion(int fd, mv_t *m) {
                 float ry = (float)m->vp_h * 0.30f;
                 float tx = clamp_f(cx + cosf(ang) * rx, min_x, max_x);
                 float ty = clamp_f(cy + sinf(ang) * ry, min_y, max_y);
-                b->px += (tx - b->px) * 0.12f;
-                b->py += (ty - b->py) * 0.12f;
-                b->rot += (sinf(ang) * 4.5f - b->rot) * 0.14f;
-                b->scale += (1.0f + bf * 0.05f - b->scale) * 0.20f;
+                b->px += (tx - b->px) * lerp14;
+                b->py += (ty - b->py) * lerp14;
+                b->rot += (sinf(ang) * 4.5f - b->rot) * lerp14;
+                b->scale += (1.0f + bf * 0.05f - b->scale) * lerp22;
                 glow = DVD_COLORS[slot % NUM_DVD_COLORS];
             }
         } else {
@@ -1852,10 +1910,11 @@ static void step_motion(int fd, mv_t *m) {
                 }
             }
 
-            b->px += (clamp_f(tx, min_x, max_x) - b->px) * 0.22f;
-            b->py += (clamp_f(ty, min_y, max_y) - b->py) * 0.22f;
-            b->rot += (trot - b->rot) * 0.24f;
-            b->scale += (1.0f + k * 0.045f - b->scale) * 0.28f;
+            float lp = 1.0f - powf(0.78f, dt);
+            b->px += (clamp_f(tx, min_x, max_x) - b->px) * lp;
+            b->py += (clamp_f(ty, min_y, max_y) - b->py) * lp;
+            b->rot += (trot - b->rot) * lp;
+            b->scale += (1.0f + k * 0.045f - b->scale) * (1.0f - powf(0.72f, dt));
         }
 
         float dx = b->px - b->base_x;
@@ -1863,7 +1922,7 @@ static void step_motion(int fd, mv_t *m) {
 
         if (!first) jb_raw(&j, ",");
         first = false;
-        jb_printf(&j, "{\"id\":\"%s\",\"dx\":%.1f,\"dy\":%.1f,\"rot\":%.2f,\"scale\":%.3f,\"skew\":0,\"invert\":0,\"hue\":0,\"opacity\":1,\"glow\":\"%s\"}",
+        jb_printf(&j, "{\"id\":\"%s\",\"dx\":%.1f,\"dy\":%.1f,\"rot\":%.2f,\"scale\":%.3f,\"opacity\":1,\"glow\":\"%s\"}",
                   BODY_IDS[i], dx, dy, b->rot, clamp_f(b->scale, 0.85f, 1.18f), glow);
     }
 
@@ -1894,6 +1953,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         /* ACT 9: PURE PITCH-BLACK DEAD SILENCE FAKEOUT (2:01.80 -> 2:03.45) */
         clear_all_pops(fd, m);
         set_overlay_type(fd, m, NULL, 0);
+        set_computer_banner(fd, m, false);
         if (m->id_open)    { unmount_id(fd, "fmo-id");    m->id_open = false; }
         if (m->dmesg_open) { unmount_id(fd, "fmo-dmesg"); m->dmesg_open = false; }
         if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
@@ -1903,6 +1963,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         if (m->stage_open) { unmount_id(fd, "fmo-stage"); m->stage_open = false; }
 
         send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"reset\":true}\n");
+        m->last_stage_scale = 1.0f;
         hide_builtin_desktop(fd);
         send_str(fd, "{\"op\":\"desktop\",\"action\":\"shader\",\"preset\":\"calm\",\"customFrag\":null,\"glitch\":0,\"panic\":false}\n");
         send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ffffff\",\"bg\":\"#000000\"}\n");
@@ -2103,6 +2164,10 @@ static void step_timeline(int fd, mv_t *m) {
     if (m->overlay_open && (m->cur_ms >= m->overlay_until_ms || m->cur_ms < m->overlay_until_ms - 6000)) {
         set_overlay_type(fd, m, NULL, 0);
     }
+    bool want_banner = (m->act == 1 && m->cur_ms >= 5100 && m->cur_ms < 6450);
+    if (want_banner != m->banner_open) {
+        set_computer_banner(fd, m, want_banner);
+    }
     if (m->id_open && (m->cur_ms >= m->id_until_ms || m->cur_ms < m->id_until_ms - 4000)) {
         unmount_id(fd, "fmo-id");
         m->id_open = false;
@@ -2168,15 +2233,21 @@ static void step_timeline(int fd, mv_t *m) {
         }
     }
 
-    /* 30fps GPU window motion + 15fps ultra-fast 3D scanline rasterizer + 1Hz transport refresh */
+    /* Up to 60fps dt-scaled GPU window motion + staggered 15fps 3D software canvases + 1Hz transport */
     uint64_t now = mono_ms();
-    if (m->act != 9 && now - m->last_motion_ms >= 33) {
+    if (m->act != 9 && (m->last_motion_ms == 0 || now - m->last_motion_ms >= 14)) {
+        float dt = (m->last_motion_ms == 0)
+            ? 1.0f
+            : clamp_f((float)(now - m->last_motion_ms) / 33.333f, 0.35f, 2.2f);
         m->last_motion_ms = now;
-        step_motion(fd, m);
+        step_motion(fd, m, dt);
     }
-    if (m->act != 9 && now - m->last_canvas_ms >= 66) {
-        m->last_canvas_ms = now;
+    /* Stagger stage & heart 3D rasterizers by 33ms so both never spike the same frame! */
+    if (m->act != 9 && now - m->last_stage_cv_ms >= 66) {
+        m->last_stage_cv_ms = now;
         draw_stage_canvas(fd, m);
+    } else if (m->act != 9 && m->heart_open && now - m->last_heart_cv_ms >= 66 && now - m->last_stage_cv_ms >= 28) {
+        m->last_heart_cv_ms = now;
         draw_heart_canvas(fd, m);
     }
     int disp_sec = m->cur_ms / 1000;
@@ -2343,6 +2414,7 @@ int main(void) {
     m.last_beat = -1;
     m.last_hb = -1;
     m.last_disp_sec = -1;
+    m.last_stage_scale = 1.0f;
     m.wcry_count = 138;
     m.cups_page = 1;
 

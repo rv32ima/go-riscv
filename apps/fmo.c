@@ -979,9 +979,25 @@ static void render_heart_window(int fd, mv_t *m, bool include_geom) {
 static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
     if (!m->slsk_open) return;
 
-    int dl_cnt = 1 + ((m->cur_ms / 24000) % 4);
+    const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
+    int dl_cnt = clamp_int(1 + (m->cue_idx % 8), 1, 9);
     int ks_int = 3810 + ((m->cur_ms / 400) * 97) % 1420;
     int ks_dec = ((m->cur_ms / 200) * 3) % 10;
+
+    /* Match active lyric to the corresponding FLAC row so #0078d7 selection jumps LIVE with the vocals! */
+    int active_row = -1; /* -1 = highlight album folder */
+    const char *qtab = "ninajirachi  x";
+    if (strstr(cur->line, "envie de") != NULL) {
+        active_row = 0; qtab = "mon ordinateur  x";
+    } else if (strstr(cur->line, "connait par coeur") != NULL) {
+        active_row = 1; qtab = "par coeur  x";
+    } else if (strstr(cur->line, "appelle") != NULL) {
+        active_row = 2; qtab = "il sait  x";
+    } else if (strstr(cur->line, "avoir mon coeur") != NULL) {
+        active_row = 3; qtab = "mon coeur  x";
+    } else if (strstr(cur->line, "love my computer") != NULL || strstr(cur->line, "friends") != NULL) {
+        active_row = -1; qtab = "i love my computer  x";
+    }
 
     static const char *CSS =
         ".sq-r{background:#f0f0f0;color:#111;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:0.62rem;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
@@ -1000,12 +1016,12 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
         ".sq-t3{display:flex;align-items:flex-end;border-bottom:1px solid #b8b8b8}"
         ".sq-qtab{padding:2px 7px;background:#fff;border:1px solid #b8b8b8;border-bottom:none;margin-bottom:-1px;font-size:0.59rem;font-weight:600;color:#111}"
         ".sq-tree{background:#fff;border:1px solid #b8b8b8;border-top:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}"
-        ".sq-hd,.sq-tr{display:grid;grid-template-columns:72px 24px 36px 118px minmax(0,1fr) 56px 92px;gap:4px;align-items:center;padding:1px 5px;font-size:0.58rem;white-space:nowrap}"
+        ".sq-hd,.sq-tr{display:grid;grid-template-columns:72px 24px 36px 104px minmax(0,1fr) 56px 86px;gap:4px;align-items:center;padding:1.5px 5px;font-size:0.58rem;white-space:nowrap}"
         ".sq-hd{background:#f4f4f4;color:#222;border-bottom:1px solid #cfcfcf;padding:2px 5px}"
         ".sq-hd span{border-right:1px solid #d8d8d8;padding-right:3px;overflow:hidden;text-overflow:ellipsis}"
         ".sq-hd span:last-child{border-right:none}"
         ".sq-tr span{overflow:hidden;text-overflow:ellipsis}"
-        ".sq-tr.sel{background:#0078d7;color:#fff}"
+        ".sq-tr.sel{background:#0078d7;color:#fff;font-weight:600}"
         ".sq-sz{text-align:right}"
         ".sq-ft{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding-top:2px;font-size:0.57rem;color:#333}"
         ".sq-fi{width:76px;height:14px;background:#fff;border:1px solid #a8a8a8}";
@@ -1043,12 +1059,15 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tab\"},\"c\":[\"Received Searches\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-sr\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-in\"},\"c\":[\"ninajirachi fuck mon ordinateur\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Search\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Search target: All\"]}"
-                  "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-t3\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-qtab\"},\"c\":[\"ninajirachi  x\"]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tree\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-in\"},\"c\":[",
+              dl_cnt);
+    jb_str(&j, cur->line);
+    jb_raw(&j, "]},{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Search\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Search target: All\"]}"
+               "]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"sq-t3\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-qtab\"},\"c\":[");
+    jb_str(&j, qtab);
+    jb_printf(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"sq-tree\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-hd\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"User\"]},{\"t\":\"span\",\"c\":[\"Free\"]},{\"t\":\"span\",\"c\":[\"K/s\"]},"
                   "{\"t\":\"span\",\"c\":[\"Folder\"]},{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Size\"]},{\"t\":\"span\",\"c\":[\"Attributes\"]}"
@@ -1057,29 +1076,29 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"span\",\"c\":[\"v cannelle_p2p\"]},{\"t\":\"span\",\"c\":[\"Y\"]},{\"t\":\"span\",\"c\":[\"%d.%d\"]},"
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr sel\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"  v\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
                   "{\"t\":\"span\",\"c\":[\"[2025] I Love My Computer/...\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
-                  "{\"t\":\"span\",\"c\":[\"01 London Song.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"28,412,904\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 2m58s\"]}"
+                  "{\"t\":\"span\",\"c\":[\"01 j'ai envie de f___ mon ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"38,409,216\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m05s\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
-                  "{\"t\":\"span\",\"c\":[\"06 Fuck Mon Ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"38,409,216\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m05s\"]}"
+                  "{\"t\":\"span\",\"c\":[\"02 personne d'autre ne me connait par coeur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"31,204,880\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m12s\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
-                  "{\"t\":\"span\",\"c\":[\"07 Infohazard.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"31,204,880\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m12s\"]}"
+                  "{\"t\":\"span\",\"c\":[\"03 comment je m'appelle (il sait).flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"28,412,904\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 2m58s\"]}"
                   "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
-                  "{\"t\":\"span\",\"c\":[\"cover.jpg\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"1,969,722\"]},{\"t\":\"span\",\"c\":[\"\"]}"
+                  "{\"t\":\"span\",\"c\":[\"04 personne d'autre ne peut avoir mon coeur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"34,882,112\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m08s\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"v ordinateur\"]},{\"t\":\"span\",\"c\":[\"Y\"]},{\"t\":\"span\",\"c\":[\"9999.9\"]},"
-                  "{\"t\":\"span\",\"c\":[\"[2025] par_coeur/...\"]},{\"t\":\"span\",\"c\":[\"heart_dump.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"13,800,420\"]},{\"t\":\"span\",\"c\":[\"24/96, 3m05s\"]}"
+                  "{\"t\":\"span\",\"c\":[\"[2025] par_coeur/...\"]},{\"t\":\"span\",\"c\":[\"06 Fuck Mon Ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"38,409,216\"]},{\"t\":\"span\",\"c\":[\"24/96, 3m05s\"]}"
                   "]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-ft\"},\"c\":["
@@ -1090,38 +1109,54 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Save Filter\"]}"
                   "]}"
                   "]}]}}",
-              dl_cnt, ks_int, ks_dec);
+              ks_int, ks_dec,
+              active_row == -1 ? " sel" : "",
+              active_row == 0  ? " sel" : "",
+              active_row == 1  ? " sel" : "",
+              active_row == 2  ? " sel" : "",
+              active_row == 3  ? " sel" : "");
     send_jb(fd, &j);
 }
 
 static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
     if (!m->gmail_open) return;
 
-    bool post_blackout = (m->cur_ms >= 123450);
-    int unread = 138 + (m->cur_ms / 18000);
+    const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
+    bool replying = (strcmp(cur->nick, "ordinateur") == 0);
+    int unread = 138 + m->cue_idx;
+    char cur_ts[16];
+    fmt_mmss(m->cur_ms, cur_ts, sizeof(cur_ts));
 
     static const char *CSS =
-        ".gm-r{background:#ffffff;color:#202124;font-size:0.65rem;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".gm-r{background:#ffffff;color:#202124;font-size:0.64rem;display:flex;flex-direction:column;user-select:none;overflow:hidden;position:relative}"
         ".gm-tabs{display:flex;align-items:flex-end;gap:2px;padding:5px 6px 0;background:#dee1e6}"
-        ".gm-tab{padding:4px 9px;background:#cfd4dc;color:#4a4e54;border-radius:6px 6px 0 0;font-size:0.6rem;max-width:168px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".gm-tab{padding:4px 9px;background:#cfd4dc;color:#4a4e54;border-radius:6px 6px 0 0;font-size:0.6rem;max-width:176px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
         ".gm-tab.on{background:#ffffff;color:#202124;font-weight:700}"
         ".gm-nav{display:flex;align-items:center;gap:6px;padding:4px 7px;background:#ffffff;border-bottom:1px solid #dadce0}"
         ".gm-nb{color:#5f6368;font-size:0.65rem;letter-spacing:0.15em;white-space:nowrap}"
         ".gm-url{flex:1;background:#f1f3f4;border-radius:12px;padding:2px 9px;color:#3c4043;font-size:0.61rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
         ".gm-av{background:#d93025;color:#fff;font-size:0.57rem;font-weight:700;padding:2px 6px;border-radius:9px}"
-        ".gm-body{display:grid;grid-template-columns:92px minmax(0,1fr);background:#f6f8fc}"
-        ".gm-sb{padding:7px 6px;display:flex;flex-direction:column;gap:3px;border-right:1px solid #e8eaed}"
-        ".gm-cmp{background:#c2e7ff;color:#001d35;font-weight:700;padding:4px 8px;border-radius:10px;text-align:center;margin-bottom:4px;font-size:0.62rem}"
-        ".gm-mi{padding:3px 7px;border-radius:10px;color:#444746;font-size:0.61rem;display:flex;justify-content:space-between}"
+        ".gm-body{display:grid;grid-template-columns:86px minmax(0,1fr);background:#f6f8fc;min-height:224px}"
+        ".gm-sb{padding:7px 5px;display:flex;flex-direction:column;gap:3px;border-right:1px solid #e8eaed}"
+        ".gm-cmp{background:#c2e7ff;color:#001d35;font-weight:700;padding:4px 7px;border-radius:10px;text-align:center;margin-bottom:4px;font-size:0.61rem}"
+        ".gm-mi{padding:3px 6px;border-radius:10px;color:#444746;font-size:0.6rem;display:flex;justify-content:space-between}"
         ".gm-mi.on{background:#d3e3fd;color:#041e49;font-weight:700}"
-        ".gm-list{background:#ffffff;display:flex;flex-direction:column;min-width:0}"
-        ".gm-row{display:grid;grid-template-columns:92px minmax(0,1fr) 36px;gap:6px;align-items:center;padding:5px 8px;border-bottom:1px solid #eceff1;font-size:0.63rem}"
+        ".gm-main{display:flex;flex-direction:column;justify-content:space-between;background:#ffffff;min-width:0}"
+        ".gm-list{display:flex;flex-direction:column;min-width:0}"
+        ".gm-row{display:grid;grid-template-columns:76px minmax(0,1fr) 34px;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid #eceff1;font-size:0.62rem}"
         ".gm-row.un{background:#f2f6fc;font-weight:700}"
         ".gm-row.hi{background:#fce8ee;font-weight:700;border-left:2px solid #d93025}"
         ".gm-fr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
         ".gm-sbj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
         ".gm-sn{color:#5f6368;font-weight:400}"
-        ".gm-tm{color:#5f6368;font-size:0.59rem;text-align:right;font-variant-numeric:tabular-nums}";
+        ".gm-tm{color:#5f6368;font-size:0.58rem;text-align:right;font-variant-numeric:tabular-nums}"
+        ".gm-cbox{margin:6px 8px 6px auto;width:min(316px,calc(100% - 14px));background:#fff;border:1px solid #c7cdd6;border-radius:6px 6px 0 0;box-shadow:0 3px 10px rgba(0,0,0,0.18);display:flex;flex-direction:column;overflow:hidden}"
+        ".gm-chd{background:#404040;color:#fff;padding:3px 8px;font-size:0.6rem;font-weight:700;display:flex;justify-content:space-between}"
+        ".gm-cto{padding:2px 8px;border-bottom:1px solid #eceff1;color:#5f6368;font-size:0.58rem;display:flex;justify-content:space-between}"
+        ".gm-cmsg{padding:6px 8px;color:#111;font-size:0.66rem;font-weight:600;line-height:1.35;min-height:28px;background:#fff}"
+        ".gm-cft{padding:3px 8px 5px;display:flex;align-items:center;justify-content:space-between}"
+        ".gm-send{background:#0b57d0;color:#fff;font-weight:700;font-size:0.59rem;padding:2px 10px;border-radius:10px}"
+        ".gm-dr{color:#747775;font-size:0.57rem}";
 
     body_t *gb = &m->bodies[BODY_GMAIL];
     jbuf_t j;
@@ -1150,38 +1185,53 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi on\"},\"c\":[{\"t\":\"span\",\"c\":[\"Inbox\"]},{\"t\":\"span\",\"c\":[\"%d\"]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Starred\"]},{\"t\":\"span\",\"c\":[\"6\"]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Sent\"]},{\"t\":\"span\",\"c\":[\"\"]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Spam\"]},{\"t\":\"span\",\"c\":[\"42\"]}]}"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Drafts\"]},{\"t\":\"span\",\"c\":[\"1\"]}]}"
                   "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-main\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-list\"},\"c\":[",
               unread, unread);
 
-    if (post_blackout) {
+    /* Render the 4 most recent live lyric cues as incoming/sent emails! */
+    int shown = 0;
+    for (int i = m->irc_n - 1; i >= 0 && shown < 4; i--) {
+        const irc_msg_t *ln = &m->irc[i];
+        bool is_latest = (shown == 0);
+        bool from_ordi = (strcmp(ln->nick, "ordinateur") == 0);
+        const char *cls = is_latest ? "gm-row hi" : (from_ordi ? "gm-row un" : "gm-row");
+        const char *sender = from_ordi ? "ordinateur" : (strcmp(ln->nick, "kitty") == 0 ? "me, ordi" : "sys@catmod");
+        if (shown > 0) jb_raw(&j, ",");
+        jb_printf(&j, "{\"t\":\"div\",\"p\":{\"className\":\"%s\"},\"c\":["
+                      "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[", cls);
+        jb_str(&j, sender);
+        jb_raw(&j, "]},{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[");
+        jb_str(&j, ln->text);
+        jb_raw(&j, "]},{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[");
+        jb_str(&j, ln->ts);
+        jb_raw(&j, "]}]}");
+        shown++;
+    }
+    if (shown == 0) {
         jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"gm-row hi\"},\"c\":["
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"ordinateur\"]},"
-                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"ca va ? \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- personne d'autre ne peut avoir mon coeur\"]}]},"
-                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"02:01\"]}]},");
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"06 // fuck mon ordinateur\"]},"
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:00\"]}]}");
     }
-    jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"gm-row un\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"ordinateur\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"comment je m'appelle \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- il sait · whoami: kitty\"]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:20\"]}]}"
-               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row un\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"Wana Decrypt0r\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Action required: .heart.COEUR \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- key: par_coeur\"]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:41\"]}]}"
-               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"SoulseekQt\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Transfer complete \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- 06 Fuck Mon Ordinateur.flac\"]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"01:06\"]}]}"
-               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"mailer-daemon\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Delivery Status (lp0) \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- coeur.ps 999 pages\"]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"01:36\"]}]}"
-               ",{\"t\":\"div\",\"p\":{\"className\":\"gm-row\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"Last.fm\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"Weekly report \",{\"t\":\"span\",\"p\":{\"className\":\"gm-sn\"},\"c\":[\"- #1 Ninajirachi (138 plays)\"]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:05\"]}]}"
-               "]}]}]}}");
+
+    /* Live Gmail Compose Box docked at bottom-right typing the current lyric to ordinateur@catmod.ing! */
+    char compose_txt[160];
+    snprintf(compose_txt, sizeof(compose_txt), "%s _", cur->line);
+
+    jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"gm-cbox\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-chd\"},\"c\":[{\"t\":\"span\",\"c\":[\"%s\"]},{\"t\":\"span\",\"c\":[\"- ^ x\"]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-cto\"},\"c\":[{\"t\":\"span\",\"c\":[\"To: ordinateur@catmod.ing\"]},{\"t\":\"span\",\"c\":[\"Re: par coeur\"]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-cmsg\"},\"c\":[",
+              replying ? "New Message (incoming)" : "New Message");
+    jb_str(&j, compose_txt);
+    jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"gm-cft\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-send\"},\"c\":[\"Send\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-dr\"},\"c\":[\"Draft saved · %s\"]}"
+                  "]}]}]}]}]}}",
+              cur_ts);
     send_jb(fd, &j);
 }
 
@@ -2447,7 +2497,9 @@ static void step_timeline(int fd, mv_t *m) {
         const cue_t *c = &CUES[target_cue];
         irc_add(m, c->nick, c->color, c->line);
         if (m->act != 9) {
-            if (m->irc_open) render_irc_window(fd, m, false);
+            if (m->irc_open)   render_irc_window(fd, m, false);
+            if (m->slsk_open)  render_slsk_window(fd, m, false);
+            if (m->gmail_open) render_gmail_window(fd, m, false);
             if (c->overlay_text) {
                 set_overlay_type(fd, m, c->overlay_text, (m->act == 1) ? 1800 : 3200);
             }
@@ -2653,7 +2705,9 @@ static void handle_event(int fd, mv_t *m, const char *line) {
             snprintf(sk, sizeof(sk), "{\"op\":\"audio\",\"action\":\"mediaSeek\",\"ms\":%d}\n", target_ms);
             send_str(fd, sk);
             step_timeline(fd, m);
-            if (m->irc_open) render_irc_window(fd, m, false);
+            if (m->irc_open)   render_irc_window(fd, m, false);
+            if (m->slsk_open)  render_slsk_window(fd, m, false);
+            if (m->gmail_open) render_gmail_window(fd, m, false);
             render_stage_window(fd, m, false);
             return;
         }
@@ -2673,7 +2727,9 @@ static void handle_event(int fd, mv_t *m, const char *line) {
                 send_str(fd, "{\"op\":\"audio\",\"action\":\"mediaResume\"}\n");
             }
             step_timeline(fd, m);
-            if (m->irc_open) render_irc_window(fd, m, false);
+            if (m->irc_open)   render_irc_window(fd, m, false);
+            if (m->slsk_open)  render_slsk_window(fd, m, false);
+            if (m->gmail_open) render_gmail_window(fd, m, false);
             render_stage_window(fd, m, false);
             return;
         }
@@ -2735,7 +2791,7 @@ int main(void) {
     init_body(&m, BODY_ID,    clamp_f(((float)m.vp_w - 270.0f) * 0.5f, 16.0f, 1140.0f), 220.0f, 270.0f, 148.0f, 0.0f, 0.0f, 1);
     init_body(&m, BODY_DMESG, clamp_f(((float)m.vp_w - 660.0f) * 0.5f, 16.0f, 760.0f), 74.0f, 660.0f, 368.0f, 0.0f, 0.0f, 3);
     init_body(&m, BODY_SLSK,  clamp_f((float)m.vp_w - 536.0f, 16.0f, 900.0f), 92.0f, 512.0f, 266.0f, -6.8f, 5.2f, 4);
-    init_body(&m, BODY_GMAIL, 42.0f, clamp_f((float)m.vp_h - 320.0f, 84.0f, 560.0f), 472.0f, 256.0f, 7.1f, -5.8f, 5);
+    init_body(&m, BODY_GMAIL, 42.0f, clamp_f((float)m.vp_h - 340.0f, 84.0f, 540.0f), 476.0f, 294.0f, 7.1f, -5.8f, 5);
 
     irc_add(&m, CUES[0].nick, CUES[0].color, CUES[0].line);
 

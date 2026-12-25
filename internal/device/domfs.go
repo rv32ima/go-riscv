@@ -15,8 +15,8 @@ const (
 	inoRoot         uint64 = 1
 	inoReadme       uint64 = 2
 	inoTitle        uint64 = 3
-	inoWannaCry     uint64 = 4
 	inoCalm         uint64 = 5
+	inoGuestbook    uint64 = 6
 	inoThemeDir     uint64 = 10
 	inoThemeAccent  uint64 = 11
 	inoThemeBg      uint64 = 12
@@ -42,9 +42,10 @@ live mirror of the browser page. writes update the page immediately.
 
   /dom/title              document.title
   /dom/calm               0 or 1 (reduced motion)
+  /dom/guestbook          cat entries, or echo "name: msg" > /dom/guestbook
   /dom/theme/accent       css --accent hex color
   /dom/theme/bg           css --bg hex color
-  /dom/shader/preset      kitty | acid | crt | calm
+  /dom/shader/preset      kitty | rv64 | acid | crt | calm
   /dom/shader/glitch      0.00 .. 1.00
   /dom/shader/warp        0.00 .. 1.00
   /dom/shader/scanlines   0.00 .. 1.00
@@ -77,8 +78,8 @@ type DOMFS struct {
 	onEvent func(string)
 
 	title        string
-	wannacry     bool
 	calm         bool
+	guestbook    string
 	accent       string
 	bg           string
 	shaderPreset string
@@ -108,6 +109,7 @@ func NewDOMFS(onEvent func(string)) *DOMFS {
 	d := &DOMFS{
 		onEvent:      onEvent,
 		title:        "catmod.ing",
+		guestbook:    "# catmod.ing guestbook.txt (syncing...)\n",
 		accent:       "#F5A9B8",
 		bg:           "#0d0d0f",
 		shaderPreset: "kitty",
@@ -156,8 +158,8 @@ func (d *DOMFS) PutAsset(name string, data []byte) {
 // DOMSyncPayload is pushed from the host browser whenever UI state changes.
 type DOMSyncPayload struct {
 	Title        *string  `json:"title,omitempty"`
-	WannaCry     *bool    `json:"wannacry,omitempty"`
 	Calm         *bool    `json:"calm,omitempty"`
+	Guestbook    *string  `json:"guestbook,omitempty"`
 	Accent       *string  `json:"accent,omitempty"`
 	Bg           *string  `json:"bg,omitempty"`
 	ShaderPreset *string  `json:"shaderPreset,omitempty"`
@@ -189,11 +191,11 @@ func (d *DOMFS) SyncFromJSON(raw []byte) error {
 	if p.Title != nil {
 		d.title = *p.Title
 	}
-	if p.WannaCry != nil {
-		d.wannacry = *p.WannaCry
-	}
 	if p.Calm != nil {
 		d.calm = *p.Calm
+	}
+	if p.Guestbook != nil {
+		d.guestbook = *p.Guestbook
 	}
 	if p.Accent != nil {
 		d.accent = *p.Accent
@@ -310,16 +312,16 @@ func (d *DOMFS) readContentLocked(ino uint64) ([]byte, bool) {
 		return []byte(domFSReadme), true
 	case inoTitle:
 		return []byte(d.title + "\n"), true
-	case inoWannaCry:
-		if d.wannacry {
-			return []byte("1\n"), true
-		}
-		return []byte("0\n"), true
 	case inoCalm:
 		if d.calm {
 			return []byte("1\n"), true
 		}
 		return []byte("0\n"), true
+	case inoGuestbook:
+		if strings.HasSuffix(d.guestbook, "\n") {
+			return []byte(d.guestbook), true
+		}
+		return []byte(d.guestbook + "\n"), true
 	case inoThemeAccent:
 		return []byte(d.accent + "\n"), true
 	case inoThemeBg:
@@ -386,8 +388,8 @@ func (d *DOMFS) listDirLocked(ino uint64) ([]fsEntry, bool) {
 	case inoRoot:
 		add("README", inoReadme)
 		add("title", inoTitle)
-		add("wannacry", inoWannaCry)
 		add("calm", inoCalm)
+		add("guestbook", inoGuestbook)
 		add("theme", inoThemeDir)
 		add("shader", inoShaderDir)
 		add("shimeji", inoShimejiDir)
@@ -562,13 +564,6 @@ func (d *DOMFS) Flush(ino uint64) {
 			d.title = val
 			ev = map[string]any{"op": "title", "title": val}
 		}
-	case inoWannaCry:
-		if val == "" {
-			break
-		}
-		active := val == "1" || strings.EqualFold(val, "true") || strings.EqualFold(val, "on")
-		d.wannacry = active
-		ev = map[string]any{"op": "wannacry", "active": active}
 	case inoCalm:
 		if val == "" {
 			break
@@ -579,6 +574,20 @@ func (d *DOMFS) Flush(ino uint64) {
 			ev = map[string]any{"op": "calm"}
 		} else {
 			ev = map[string]any{"op": "shader_preset", "preset": d.shaderPreset}
+		}
+	case inoGuestbook:
+		if val != "" {
+			name := "rv64gc"
+			msg := val
+			if idx := strings.IndexByte(val, ':'); idx > 0 && idx < 28 {
+				cand := strings.TrimSpace(val[:idx])
+				rest := strings.TrimSpace(val[idx+1:])
+				if cand != "" && rest != "" {
+					name = cand
+					msg = rest
+				}
+			}
+			ev = map[string]any{"op": "guestbook_sign", "name": name, "message": msg}
 		}
 	case inoThemeAccent:
 		if val != "" {
@@ -598,7 +607,7 @@ func (d *DOMFS) Flush(ino uint64) {
 		}
 	case inoShaderPreset:
 		switch val {
-		case "kitty", "acid", "crt", "calm":
+		case "kitty", "rv64", "acid", "crt", "calm":
 			d.shaderPreset = val
 			ev = map[string]any{"op": "shader_preset", "preset": val}
 		}

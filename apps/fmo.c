@@ -227,22 +227,23 @@ static const char *SHADER_COLLAGE =
     "  fragColor=vec4(clamp(col,0.0,1.0),1.0);\n"
     "}\n";
 
-/* 3. Build / Accelerando: crimson + phosphor-green kernel panic scanline abyss */
+/* 3. Build / Accelerando: stark obsidian-to-crimson critical alert backdrop */
 static const char *SHADER_CASCADE =
     "#version 300 es\nprecision highp float;\n"
     "uniform vec2 u_res; uniform float u_time; uniform float u_glitch;\n"
     "uniform float u_bass; uniform float u_energy; out vec4 fragColor;\n"
     "void main(){\n"
     "  vec2 uv=gl_FragCoord.xy/u_res;\n"
-    "  vec2 p=(uv-0.5)*vec2(u_res.x/u_res.y,1.0);\n"
+    "  vec2 p=uv-0.5;\n"
+    "  float gx=smoothstep(0.992,1.0,fract(uv.x*18.0));\n"
+    "  float gy=smoothstep(0.992,1.0,fract(uv.y*10.0));\n"
     "  float r=length(p);\n"
-    "  float pulse=smoothstep(0.91,0.995,sin(r*26.0-u_time*(5.5+u_glitch*6.0)));\n"
-    "  float edge=smoothstep(0.35,0.88,r);\n"
-    "  float stripe=step(0.5,fract((uv.x+uv.y)*16.0-u_time*2.0));\n"
-    "  vec3 col=vec3(0.022,0.008,0.014);\n"
-    "  col+=vec3(0.90,0.10,0.28)*pulse*(0.24+u_bass*0.42);\n"
-    "  col+=vec3(0.55,0.04,0.16)*edge*stripe*(0.20+u_glitch*0.30);\n"
-    "  col+=vec3(0.18,0.92,0.52)*smoothstep(0.985,1.0,fract(uv.y*28.0-u_time*1.2))*(0.22+u_energy*0.25);\n"
+    "  float edge=smoothstep(0.32,0.78,r);\n"
+    "  vec3 col=mix(vec3(0.024,0.026,0.036),vec3(0.08,0.012,0.022),u_glitch);\n"
+    "  col+=mix(vec3(0.08,0.12,0.22),vec3(0.55,0.08,0.16),u_glitch)*(gx+gy)*(0.6+u_bass*0.7);\n"
+    "  col+=vec3(0.75,0.06,0.16)*edge*(0.15+u_glitch*0.38)*(0.5+0.5*u_bass);\n"
+    "  float scan=sin(gl_FragCoord.y*3.14159)*0.5+0.5;\n"
+    "  col*=1.0-0.08*scan;\n"
     "  fragColor=vec4(clamp(col,0.0,1.0),1.0);\n"
     "}\n";
 
@@ -439,50 +440,47 @@ static const char *ERR_TEXTS[] = {
     "ca va ?",
 };
 
-/* RV64GC Linux 6.18.68 dmesg escalation for Act 7 & Act 8 */
+/* Authentic Windows Event Viewer (eventvwr.msc) System log escalation for Act 7 & Act 8 */
 typedef struct {
-    int level; /* 0 = info, 1 = warn, 2 = panic/err */
-    const char *subsys;
+    int level; /* 0 = Information, 1 = Warning, 2 = Error, 3 = Critical */
+    int event_id;
+    const char *source;
     const char *msg;
 } dmesg_entry_t;
 
 static const dmesg_entry_t DMESG_SCRIPT[] = {
-    { 0, "virtio_dom virtio1:", "attached /dev/dom0" },
-    { 0, "ordinateur:",         "j'ai envie de -- j'ai envie de --" },
-    { 0, "ttyS0:",              "catmod.ing login: kitty" },
-    { 0, "clint:",              "timer irq locked (434782 us)" },
-    { 0, "ordinateur:",         "car personne d'autre ne me connait par coeur" },
-    { 0, "vfs:",                "mounted root (tmpfs filesystem)" },
-    { 0, "ordinateur:",         "comment je m'appelle -- il sait" },
-    { 0, "net:",                "link up 1000Mbps full-duplex" },
-    { 1, "virtio_dom:",         "rx ring 88% full" },
-    { 0, "ordinateur:",         "et personne d'autre ne peut avoir mon coeur" },
-    { 1, "virtio_dom:",         "rx ring 96% full, dropping frames" },
-    { 0, "ordinateur:",         "mon ordi -- mon ordinateur" },
-    { 1, "ext4:",               "remounting filesystem read-only" },
-    { 1, "ttyS0:",              "input overrun" },
-    { 1, "sched:",              "RT throttling activated on cpu0" },
-    { 0, "ordinateur:",         "personne d'autre -- personne d'autre" },
-    { 1, "virtio_dom:",         "EAGAIN: /dev/dom0 busy" },
-    { 1, "mm:",                 "page allocation failure: order:2" },
-    { 1, "irq:",                "nobody cared (try booting with irqpoll)" },
-    { 1, "ordinateur:",         "j'ai envie de fuck mon ordinateur" },
-    { 2, "watchdog:",           "BUG: soft lockup - CPU#0 stuck for 22s!" },
-    { 2, "kernel:",             "Modules linked in: virtio_dom domfs" },
-    { 2, "kernel:",             "CPU: 0 UID: 0 PID: 42 Comm: fmo 6.18.68-rv64gc" },
-    { 2, "kernel:",             "epc : mon_ordinateur+0x06/0x138" },
-    { 2, "kernel:",             " ra : par_coeur_irq+0x2a/0x60" },
-    { 2, "kernel:",             " sp : ffffffff8001df00 gp : ffffffff8024a000 tp : ffffffd801020000" },
-    { 2, "kernel:",             " s0 : ffffffd801444f00 s1 : 0000000000000138 a0 : 0000000000000006" },
-    { 2, "kernel:",             "status: 0000000200000120 badaddr: 0000000000000006 cause: 000000000000000f" },
-    { 2, "kernel:",             "Call Trace:" },
-    { 2, "kernel:",             " [<ffffffff80004210>] mon_ordinateur+0x06/0x138" },
-    { 2, "kernel:",             " [<ffffffff800088a4>] par_coeur_irq+0x2a/0x60" },
-    { 2, "kernel:",             " [<ffffffff8000c0e0>] il_sait+0x00/0x14" },
-    { 2, "kernel:",             " [<ffffffff80010409>] virtio_dom_tx+0x44/0x90" },
-    { 2, "kernel:",             " [<ffffffff80012f10>] personne_d_autre+0x18/0x40" },
-    { 2, "kernel:",             "Kernel panic - not syncing: personne d'autre ne peut avoir mon coeur" },
-    { 2, "kernel:",             "---[ end Kernel panic - not syncing ]---" },
+    { 0, 6005, "EventLog",                "The Event log service was started on CATMOD-PC." },
+    { 0, 7036, "Service Control Manager", "j'ai envie de -- j'ai envie de --" },
+    { 0, 4624, "Security-Auditing",       "An account was successfully logged on. Account Name: kitty" },
+    { 0, 7036, "Service Control Manager", "The Ordinateur Audio service entered the running state." },
+    { 0,  138, "Ordinateur",              "car personne d'autre ne me connait par coeur" },
+    { 0,   12, "Kernel-General",          "The operating system started at system time 2026-12-24." },
+    { 0,  138, "Ordinateur",              "comment je m'appelle -- il sait" },
+    { 0, 4201, "Tcpip",                   "Network adapter connected (1000 Mbps full-duplex)." },
+    { 1, 1014, "DNS Client Events",       "Name resolution for ordinateur.local timed out after none of the configured servers responded." },
+    { 0,  138, "Ordinateur",              "et personne d'autre ne peut avoir mon coeur" },
+    { 1,  153, "disk",                    "The IO operation at logical block address 0x00000006 for Disk 0 was retried." },
+    { 0,  138, "Ordinateur",              "mon ordi -- mon ordinateur" },
+    { 1,   50, "Ntfs",                    "Delayed Write Failed for C:\\Users\\kitty\\Documents\\coeur.txt." },
+    { 1, 2004, "Resource-Exhaustion",     "Windows successfully diagnosed a low virtual memory condition: ordinateur.exe." },
+    { 1, 7031, "Service Control Manager", "The coeur.dll service terminated unexpectedly. It has done this 6 time(s)." },
+    { 0,  138, "Ordinateur",              "personne d'autre -- personne d'autre" },
+    { 1,  129, "storahci",                "Reset to device, \\Device\\RaidPort0, was issued." },
+    { 1, 4101, "Display",                 "Display driver stopped responding and has successfully recovered." },
+    { 1, 7009, "Service Control Manager", "A timeout was reached (30000 ms) while waiting for ordinateur.exe." },
+    { 1,  138, "Ordinateur",              "j'ai envie de fuck mon ordinateur" },
+    { 2, 1000, "Application Error",       "Faulting application name: ordinateur.exe, version: 0.6.138.0, faulting module: coeur.dll." },
+    { 2, 1000, "Application Error",       "Exception code: 0xc0000005. Fault offset: 0x0000000000000006." },
+    { 2, 7034, "Service Control Manager", "The Ordinateur Core service terminated unexpectedly." },
+    { 2, 1001, "Windows Error Reporting", "Fault bucket 0x06_PAR_COEUR, type 0: mon_ordinateur.exe" },
+    { 2,   55, "Ntfs",                    "A corruption was discovered in the file system structure on volume C:." },
+    { 2, 1000, "Application Error",       "Faulting process id: 0x2a. Faulting path: C:\\Users\\kitty\\ordinateur.exe" },
+    { 2,  138, "Ordinateur",              "mon ordi / mon ordi / mon ordinateur" },
+    { 2, 6008, "EventLog",                "The previous system shutdown at 01:55:06 was unexpected." },
+    { 3,   41, "Kernel-Power",            "The system has rebooted without cleanly shutting down first (BugcheckCode 0x06)." },
+    { 3, 1001, "BugCheck",                "The computer has rebooted from a bugcheck: 0x00000006 (par_coeur.sys)." },
+    { 3,   41, "Kernel-Power",            "Critical: personne d'autre ne peut avoir mon coeur." },
+    { 3,   41, "Kernel-Power",            "System halted: mon ordinateur." },
 };
 static const int NUM_DMESG_SCRIPT = (int)(sizeof(DMESG_SCRIPT) / sizeof(DMESG_SCRIPT[0]));
 
@@ -520,9 +518,10 @@ typedef struct {
 } chat_msg_t;
 
 typedef struct {
-    char ts[20];
+    char ts[24];
     int level;
-    const char *subsys;
+    int event_id;
+    const char *source;
     const char *msg;
 } dmesg_line_t;
 
@@ -1024,7 +1023,7 @@ static void render_ctrl_bar(int fd, mv_t *m) {
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:2100\"},\"c\":[\"intro\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:41150\"},\"c\":[\"collage\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:54900\"},\"c\":[\"tile\"]},"
-                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:82350\"},\"c\":[\"dmesg\"]},"
+                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:82350\"},\"c\":[\"logs\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:137250\"},\"c\":[\"hud\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:177500\"},\"c\":[\"outro\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:stop\"},\"c\":[\"stop\"]}"
@@ -1964,7 +1963,7 @@ static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
     send_jb(fd, &j);
 }
 
-/* 8. Real Dark Linux dmesg -w Console */
+/* 8. Authentic Windows Event Viewer (eventvwr.msc) */
 static void dmesg_push_next(mv_t *m) {
     const dmesg_entry_t *e = &DMESG_SCRIPT[m->dmesg_script_idx % NUM_DMESG_SCRIPT];
     if (m->dmesg_script_idx < NUM_DMESG_SCRIPT - 1) m->dmesg_script_idx++;
@@ -1974,62 +1973,161 @@ static void dmesg_push_next(mv_t *m) {
     }
     dmesg_line_t *ln = &m->dmesg[m->dmesg_n++];
     int sec = m->cur_ms / 1000;
-    int usec = (m->cur_ms % 1000) * 1000 + ((m->dmesg_script_idx * 173) % 997);
-    snprintf(ln->ts, sizeof(ln->ts), "[%5d.%06d]", sec, usec);
+    snprintf(ln->ts, sizeof(ln->ts), "12/24/2026 %02d:%02d:%02d", 1 + (sec / 3600), (sec / 60) % 60, sec % 60);
     ln->level = e->level;
-    ln->subsys = e->subsys;
+    ln->event_id = e->event_id;
+    ln->source = e->source;
     ln->msg = e->msg;
 }
 
 static void render_dmesg_window(int fd, mv_t *m, bool include_geom) {
     if (!m->dmesg_open) return;
-    bool panic = (m->act == 8 || m->dmesg_script_idx >= 20);
-    const char *bdr = panic ? "#d93025" : "#2f343f";
+
+    const dmesg_line_t *sel = (m->dmesg_n > 0) ? &m->dmesg[m->dmesg_n - 1] : NULL;
+    int total_ev = 1380 + m->dmesg_script_idx;
 
     static const char *CSS =
-        ".dm-w{background:#0b0d12;color:#cfd6e0;font-family:Consolas,'JetBrains Mono',monospace;border:1px solid;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
-        ".dm-tb{background:#181b22;color:#b8c0ce;height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid #262b36;font-size:0.62rem;font-family:'Helvetica Neue',Arial,sans-serif}"
-        ".dm-dots{display:flex;gap:6px}"
-        ".dm-d{width:9px;height:9px;border-radius:50%}"
-        ".dm-r{height:352px;background:#07090d;color:#cfd6e0;font-size:0.68rem;line-height:1.42;padding:8px 10px;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:2px;font-variant-numeric:tabular-nums}"
-        ".dm-ln{white-space:pre-wrap;word-break:break-word}"
-        ".dm-ts{color:#50fa7b;margin-right:6px}"
-        ".dm-sub{color:#8be9fd;margin-right:6px}"
-        ".dm-w2{color:#ffb86c}"
-        ".dm-e{color:#ff5577;font-weight:700}";
+        ".ev-w{background:#f0f0f0;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.6rem;border:1px solid #8c8c8c;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".ev-tb{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;font-size:0.62rem;border-bottom:1px solid #e4e4e4}"
+        ".ev-tl{display:flex;align-items:center;gap:6px}"
+        ".ev-cap{display:flex;height:100%}"
+        ".ev-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.65rem}"
+        ".ev-cb.x:hover{background:#e81123;color:#fff}"
+        ".ev-mn{display:flex;gap:12px;padding:2px 8px 3px;background:#f5f6f7;border-bottom:1px solid #d4d4d4;font-size:0.58rem;color:#111}"
+        ".ev-bd{display:grid;grid-template-columns:132px minmax(0,1fr);height:352px;background:#fff}"
+        ".ev-tr{background:#fff;border-right:1px solid #d0d0d0;padding:6px 4px;display:flex;flex-direction:column;gap:2px;font-size:0.58rem;color:#111}"
+        ".ev-ti{padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".ev-ti.in1{padding-left:14px}"
+        ".ev-ti.in2{padding-left:24px}"
+        ".ev-ti.on{background:#cce8ff;border:1px solid #99d1ff;font-weight:600}"
+        ".ev-mn2{display:flex;flex-direction:column;min-width:0;min-height:0;background:#fff}"
+        ".ev-sh{background:#f5f6f7;border-bottom:1px solid #d0d0d0;padding:4px 8px;display:flex;justify-content:space-between;align-items:baseline}"
+        ".ev-sh b{font-size:0.68rem;color:#111}"
+        ".ev-sh span{font-size:0.55rem;color:#555}"
+        ".ev-tbl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;border-bottom:3px solid #e4e4e4}"
+        ".ev-hd,.ev-row{display:grid;grid-template-columns:78px 116px 136px 52px minmax(0,1fr);gap:5px;align-items:center;padding:2px 6px;font-size:0.57rem;white-space:nowrap}"
+        ".ev-hd{background:#f4f4f4;border-bottom:1px solid #d0d0d0;color:#222}"
+        ".ev-hd span{border-right:1px solid #dcdcdc;padding-right:4px;overflow:hidden;text-overflow:ellipsis}"
+        ".ev-hd span:last-child{border-right:none}"
+        ".ev-row{border-bottom:1px solid #f0f0f0;color:#111;font-variant-numeric:tabular-nums}"
+        ".ev-row.sel{background:#0078d7;color:#fff;font-weight:600}"
+        ".ev-row span{overflow:hidden;text-overflow:ellipsis}"
+        ".ev-lv{display:inline-flex;align-items:center;gap:4px}"
+        ".ev-det{height:132px;background:#fff;display:flex;flex-direction:column;overflow:hidden}"
+        ".ev-dh{background:#f5f6f7;border-bottom:1px solid #d8d8d8;padding:3px 8px;font-weight:600;font-size:0.6rem;color:#111}"
+        ".ev-dtabs{display:flex;gap:2px;padding:4px 8px 0;background:#f5f6f7;border-bottom:1px solid #c8c8c8}"
+        ".ev-dtab{padding:2px 8px;background:#e8e8e8;border:1px solid #c0c0c0;border-bottom:none;font-size:0.56rem}"
+        ".ev-dtab.on{background:#fff;margin-bottom:-1px;padding-bottom:3px;font-weight:600}"
+        ".ev-dmsg{padding:6px 8px;font-size:0.63rem;line-height:1.38;color:#111;border-bottom:1px solid #e6e6e6;min-height:46px;background:#fff}"
+        ".ev-dmeta{padding:4px 8px;display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;font-size:0.56rem;color:#333;background:#fafafa;flex:1}";
 
     body_t *db = &m->bodies[BODY_DMESG];
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-dmesg\",\"flush\":true,\"frameless\":true,\"title\":\"kitty@catmod: ~ (dmesg -w)\"");
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-dmesg\",\"flush\":true,\"frameless\":true,\"title\":\"Event Viewer\"");
     if (include_geom) {
         jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)db->base_x, (int)db->base_y, (int)db->w);
     }
     jb_raw(&j, ",\"css\":");
     jb_str(&j, CSS);
-    jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"dm-w\",\"style\":{\"borderColor\":\"%s\"}},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"dm-tb os-drag\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"dm-dots\"},\"c\":["
-                  "{\"t\":\"span\",\"p\":{\"className\":\"dm-d\",\"style\":{\"background\":\"#ff5f56\"}}},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"dm-d\",\"style\":{\"background\":\"#ffbd2e\"}}},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"dm-d\",\"style\":{\"background\":\"#27c93f\"}}}"
-                  "]},{\"t\":\"span\",\"c\":[\"kitty@catmod: ~ — dmesg -w\"]},{\"t\":\"span\",\"c\":[\"tty0\"]}"
-                  "]},{\"t\":\"div\",\"p\":{\"className\":\"dm-r\"},\"c\":[",
-              bdr);
-    for (int i = m->dmesg_n - 1; i >= 0; i--) {
+    jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"ev-w\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-tb os-drag\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-tl\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":13,\"height\":13,\"viewBox\":\"0 0 16 16\"},\"c\":["
+                  "{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":2,\"width\":13,\"height\":12,\"rx\":1,\"fill\":\"#2b6cb0\"}},"
+                  "{\"t\":\"rect\",\"p\":{\"x\":3.5,\"y\":4.5,\"width\":9,\"height\":1.4,\"fill\":\"#fff\"}},"
+                  "{\"t\":\"rect\",\"p\":{\"x\":3.5,\"y\":7.5,\"width\":9,\"height\":1.4,\"fill\":\"#fff\"}},"
+                  "{\"t\":\"rect\",\"p\":{\"x\":3.5,\"y\":10.5,\"width\":6,\"height\":1.4,\"fill\":\"#ffd43b\"}}"
+                  "]},\"Event Viewer\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-cap\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"ev-cb\"},\"c\":[\"-\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"ev-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"ev-cb x\"},\"c\":[\"x\"]}"
+                  "]}]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-mn\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Action\"]},{\"t\":\"span\",\"c\":[\"View\"]},{\"t\":\"span\",\"c\":[\"Help\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-bd\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-tr\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti\"},\"c\":[\"v Event Viewer (Local)\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in1\"},\"c\":[\"> Custom Views\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in1\"},\"c\":[\"v Windows Logs\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in2\"},\"c\":[\"Application\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in2\"},\"c\":[\"Security\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in2\"},\"c\":[\"Setup\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in2 on\"},\"c\":[\"System\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in2\"},\"c\":[\"Forwarded Events\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-ti in1\"},\"c\":[\"> Applications and Services\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-mn2\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-sh\"},\"c\":[{\"t\":\"b\",\"c\":[\"System\"]},{\"t\":\"span\",\"c\":[\"Number of events: %d\"]}]}"
+                  ",{\"t\":\"div\",\"p\":{\"className\":\"ev-tbl\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-hd\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"Level\"]},{\"t\":\"span\",\"c\":[\"Date and Time\"]},{\"t\":\"span\",\"c\":[\"Source\"]},{\"t\":\"span\",\"c\":[\"Event ID\"]},{\"t\":\"span\",\"c\":[\"Message\"]}"
+                  "]}",
+              total_ev);
+
+    int shown = 0;
+    for (int i = m->dmesg_n - 1; i >= 0 && shown < 7; i--) {
         const dmesg_line_t *ln = &m->dmesg[i];
-        if (i != m->dmesg_n - 1) jb_raw(&j, ",");
-        const char *cls = (ln->level == 2) ? "dm-e" : (ln->level == 1 ? "dm-w2" : "");
-        jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"dm-ln\"},\"c\":["
-                   "{\"t\":\"span\",\"p\":{\"className\":\"dm-ts\"},\"c\":[");
+        bool is_sel = (shown == 0);
+        const char *lv_name = (ln->level == 3) ? "Critical" : (ln->level == 2 ? "Error" : (ln->level == 1 ? "Warning" : "Information"));
+        jb_printf(&j, ",{\"t\":\"div\",\"p\":{\"className\":\"ev-row%s\"},\"c\":["
+                      "{\"t\":\"span\",\"p\":{\"className\":\"ev-lv\"},\"c\":[",
+                  is_sel ? " sel" : "");
+        if (ln->level >= 2) {
+            jb_raw(&j, "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 14 14\"},\"c\":["
+                       "{\"t\":\"circle\",\"p\":{\"cx\":7,\"cy\":7,\"r\":6,\"fill\":\"#d93025\"}},"
+                       "{\"t\":\"path\",\"p\":{\"d\":\"M4.5 4.5 L9.5 9.5 M9.5 4.5 L4.5 9.5\",\"stroke\":\"#fff\",\"stroke-width\":1.8}}"
+                       "]},");
+        } else if (ln->level == 1) {
+            jb_raw(&j, "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 14 14\"},\"c\":["
+                       "{\"t\":\"polygon\",\"p\":{\"points\":\"7,1 13,12.5 1,12.5\",\"fill\":\"#f5c518\",\"stroke\":\"#8a6d00\",\"stroke-width\":0.8}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":6.3,\"y\":4.8,\"width\":1.4,\"height\":4.2,\"fill\":\"#111\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":6.3,\"y\":9.8,\"width\":1.4,\"height\":1.4,\"fill\":\"#111\"}}"
+                       "]},");
+        } else {
+            jb_raw(&j, "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 14 14\"},\"c\":["
+                       "{\"t\":\"circle\",\"p\":{\"cx\":7,\"cy\":7,\"r\":6,\"fill\":\"#0078d7\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":6.3,\"y\":6,\"width\":1.4,\"height\":4.5,\"fill\":\"#fff\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":6.3,\"y\":3.6,\"width\":1.4,\"height\":1.4,\"fill\":\"#fff\"}}"
+                       "]},");
+        }
+        jb_str(&j, lv_name);
+        jb_raw(&j, "]},{\"t\":\"span\",\"c\":[");
         jb_str(&j, ln->ts);
-        jb_raw(&j, "]},{\"t\":\"span\",\"p\":{\"className\":\"dm-sub\"},\"c\":[");
-        jb_str(&j, ln->subsys);
-        jb_printf(&j, "]},{\"t\":\"span\",\"p\":{\"className\":\"%s\"},\"c\":[", cls);
+        jb_raw(&j, "]},{\"t\":\"span\",\"c\":[");
+        jb_str(&j, ln->source);
+        jb_printf(&j, "]},{\"t\":\"span\",\"c\":[\"%d\"]},{\"t\":\"span\",\"c\":[", ln->event_id);
         jb_str(&j, ln->msg);
         jb_raw(&j, "]}]}");
+        shown++;
     }
-    jb_raw(&j, "]}]}}");
+
+    const char *sel_src = sel ? sel->source : "EventLog";
+    const char *sel_msg = sel ? sel->msg : "The Event log service was started.";
+    const char *sel_ts  = sel ? sel->ts : "12/24/2026 01:22:00";
+    int sel_id = sel ? sel->event_id : 6005;
+    const char *sel_lv = (sel && sel->level == 3) ? "Critical" : ((sel && sel->level == 2) ? "Error" : ((sel && sel->level == 1) ? "Warning" : "Information"));
+
+    jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"ev-det\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-dh\"},\"c\":[\"Event %d, ",
+              sel_id);
+    jb_raw(&j, sel_src);
+    jb_raw(&j, "\"]},{\"t\":\"div\",\"p\":{\"className\":\"ev-dtabs\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"ev-dtab on\"},\"c\":[\"General\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"ev-dtab\"},\"c\":[\"Details\"]}"
+               "]},{\"t\":\"div\",\"p\":{\"className\":\"ev-dmsg\"},\"c\":[");
+    jb_str(&j, sel_msg);
+    jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"ev-dmeta\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"Log Name:  System\"]},"
+                  "{\"t\":\"span\",\"c\":[\"Logged:  %s\"]},"
+                  "{\"t\":\"span\",\"c\":[\"Source:  %s\"]},"
+                  "{\"t\":\"span\",\"c\":[\"Event ID:  %d\"]},"
+                  "{\"t\":\"span\",\"c\":[\"Level:  %s\"]},"
+                  "{\"t\":\"span\",\"c\":[\"Computer:  CATMOD-PC\"]}"
+                  "]}]}]}]}]}}",
+              sel_ts, sel_src, sel_id, sel_lv);
     send_jb(fd, &j);
 }
 
@@ -2637,12 +2735,12 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (!m->gmail_open)  { m->gmail_open = true; render_gmail_window(fd, m, true); }
             break;
 
-        case 7: /* Stutter Build: stark dark dmesg -w hero + Wana + Discord */
+        case 7: /* Stutter Build: Windows Event Viewer hero + Wana + Discord */
             clear_all_collages(fd, m);
-            push_shader(fd, SHADER_CASCADE, 0.34f, true);
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#50fa7b\",\"bg\":\"#050a08\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"dmesg -w\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"dmesg\"}\n");
+            push_shader(fd, SHADER_CASCADE, 0.28f, true);
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#0078d7\",\"bg\":\"#090b12\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Event Viewer\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"LOGS\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":4}\n");
             if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");   m->slsk_open = false; }
             if (m->gmail_open)  { unmount_id(fd, "fmo-gmail");  m->gmail_open = false; }
@@ -2656,16 +2754,17 @@ static void apply_act(int fd, mv_t *m, int next_act) {
                 if (m->dmesg_n == 0) {
                     dmesg_push_next(m);
                     dmesg_push_next(m);
+                    dmesg_push_next(m);
                 }
                 render_dmesg_window(fd, m, true);
             }
             break;
 
-        case 8: /* Accelerando: double-time dmesg kernel panic + Win10 Red-X cascade! */
+        case 8: /* Accelerando: Event Viewer Critical/Error storm + Win10 Red-X cascade! */
             push_shader(fd, SHADER_CASCADE, 0.88f, true);
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ff2a6d\",\"bg\":\"#0f0206\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"KERNEL PANIC\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"PANIC\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#d93025\",\"bg\":\"#0f0206\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Critical Error\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"ERR\"}\n");
             if (!m->dmesg_open) {
                 m->dmesg_open = true;
                 if (m->dmesg_script_idx < 20) m->dmesg_script_idx = 20;
@@ -3089,7 +3188,7 @@ int main(void) {
     init_body(&m, BODY_SLSK,    clamp_f((float)m.vp_w - 610.0f, 16.0f, 1280.0f),   78.0f,                                                584.0f, 288.0f, -7.2f,  5.5f, 4);
     init_body(&m, BODY_GMAIL,   38.0f,                                             clamp_f((float)m.vp_h - 390.0f, 60.0f, 620.0f),       516.0f, 318.0f,  7.6f, -6.1f, 5);
     init_body(&m, BODY_WCRY,    clamp_f(((float)m.vp_w - 500.0f) * 0.5f, 16.0f, 1280.0f), 72.0f,                                         500.0f, 272.0f,  8.3f,  6.4f, 0);
-    init_body(&m, BODY_DMESG,   clamp_f(((float)m.vp_w - 680.0f) * 0.5f, 16.0f, 1200.0f), 28.0f,                                         680.0f, 384.0f,  0.0f,  0.0f, 3);
+    init_body(&m, BODY_DMESG,   clamp_f(((float)m.vp_w - 760.0f) * 0.5f, 16.0f, 1140.0f), 26.0f,                                         760.0f, 404.0f,  0.0f,  0.0f, 3);
 
     chat_add(&m, CUES[0].nick, CUES[0].color, CUES[0].line);
 

@@ -45,7 +45,7 @@ live mirror of the browser page. writes update the page immediately.
   /dom/guestbook          cat entries, or echo "name: msg" > /dom/guestbook
   /dom/theme/accent       css --accent hex color
   /dom/theme/bg           css --bg hex color
-  /dom/shader/preset      kitty | rv64 | acid | crt | calm
+  /dom/shader/preset      seattle | bios | rv64 | acid | crt | calm
   /dom/shader/glitch      0.00 .. 1.00
   /dom/shader/warp        0.00 .. 1.00
   /dom/shader/scanlines   0.00 .. 1.00
@@ -112,7 +112,7 @@ func NewDOMFS(onEvent func(string)) *DOMFS {
 		guestbook:    "# catmod.ing guestbook.txt (syncing...)\n",
 		accent:       "#F5A9B8",
 		bg:           "#0d0d0f",
-		shaderPreset: "kitty",
+		shaderPreset: "seattle",
 		shaderGlitch: 0.14,
 		shaderWarp:   0.35,
 		shaderScan:   0.45,
@@ -606,8 +606,11 @@ func (d *DOMFS) Flush(ino uint64) {
 			ev = map[string]any{"op": "theme", "accent": d.accent, "bg": d.bg}
 		}
 	case inoShaderPreset:
+		if val == "kitty" {
+			val = "seattle"
+		}
 		switch val {
-		case "kitty", "rv64", "acid", "crt", "calm":
+		case "seattle", "bios", "rv64", "acid", "crt", "calm":
 			d.shaderPreset = val
 			ev = map[string]any{"op": "shader_preset", "preset": val}
 		}

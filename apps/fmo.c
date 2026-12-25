@@ -284,22 +284,23 @@ static const char *SHADER_HUD_EUPHORIA =
     "  fragColor=vec4(clamp(col,0.0,1.0),1.0);\n"
     "}\n";
 
-/* 5. Act 13 Raw Analog TV Static Snow (hard cut straight before XP boot screen!) */
+/* 5. Act 13 Raw Analog TV Static Snow (WebGL2 uint PCG hash — zero precision collapse!) */
 static const char *SHADER_STATIC =
     "#version 300 es\nprecision highp float;\n"
     "uniform vec2 u_res; uniform float u_time; uniform float u_glitch;\n"
     "uniform float u_bass; uniform float u_energy; out vec4 fragColor;\n"
-    "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}\n"
+    "uint pcg(uint v){uint s=v*747796405u+2891336453u;uint w=((s>>((s>>28u)+4u))^s)*277803737u;return (w>>22u)^w;}\n"
     "void main(){\n"
-    "  vec2 px=floor(gl_FragCoord.xy*0.5);\n"
-    "  float t=floor(u_time*48.0);\n"
-    "  float n=hash(px+vec2(t*13.7,t*7.3));\n"
-    "  float tear=step(0.92,hash(vec2(floor(gl_FragCoord.y*0.18),t)));\n"
-    "  float bar=smoothstep(0.06,0.0,abs(fract(gl_FragCoord.y/u_res.y-u_time*1.4)-0.5));\n"
-    "  float v=step(0.46,n)*0.92 + tear*0.45 + bar*0.25;\n"
-    "  float scan=0.82+0.18*sin(gl_FragCoord.y*3.14159);\n"
-    "  v=clamp(v*scan,0.0,1.0);\n"
-    "  fragColor=vec4(vec3(v),1.0);\n"
+    "  uvec2 px=uvec2(floor(gl_FragCoord.xy*0.5));\n"
+    "  uint f=uint(floor(u_time*30.0));\n"
+    "  uint h=pcg(px.x + pcg(px.y + pcg(f*131u)));\n"
+    "  float n=float(h & 0xffffu)/65535.0;\n"
+    "  uint rh=pcg((px.y/3u) + f*977u);\n"
+    "  float tear=step(0.955,float(rh & 0xffffu)/65535.0);\n"
+    "  float bar=smoothstep(0.05,0.0,abs(fract(gl_FragCoord.y/u_res.y - u_time*1.25)-0.5));\n"
+    "  float v=smoothstep(0.16,0.86,n)*0.94 + tear*0.26 + bar*0.16;\n"
+    "  float scan=0.88+0.12*sin(gl_FragCoord.y*3.14159);\n"
+    "  fragColor=vec4(vec3(clamp(v*scan,0.0,1.0)),1.0);\n"
     "}\n";
 
 /* ==================== Raw Lyrics & Assets (Zero Slop) ==================== */
@@ -322,12 +323,12 @@ static const cue_t CUES[] = {
 
     {  13750, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     {  17200, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
-    {  20650, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
+    {  20650, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", NULL, true },
     {  24100, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
     {  27550, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", "MON ORDINATEUR", false },
     {  31000, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", "PAR COEUR", false },
-    {  34500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
+    {  34500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", NULL, true },
     {  37900, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", "MON COEUR", false },
 
     {  41150, "ordinateur", "#ff5555", "fuck mon ordinateur", "ORDINATEUR", false },
@@ -338,14 +339,14 @@ static const cue_t CUES[] = {
 
     {  68550, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     {  72000, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
-    {  75500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
+    {  75500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", NULL, true },
     {  78950, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
-    {  82350, "ordinateur", "#ff2a6d", "j'ai envie de -- j'ai envie de --", "J'AI ENVIE", false },
-    {  96150, "ordinateur", "#ff5555", "personne d'autre", "PAR COEUR", false },
-    { 109900, "ordinateur", "#ff2a6d", "mon ordi / mon ordi / mon ordi", "MON ORDI", false },
+    {  82350, "ordinateur", "#ff2a6d", "j'ai envie de -- j'ai envie de --", NULL, false },
+    {  96150, "ordinateur", "#ff5555", "personne d'autre", NULL, false },
+    { 109900, "ordinateur", "#ff2a6d", "mon ordi / mon ordi / mon ordi", NULL, false },
 
-    { 121800, "ordinateur", "#ffffff", "ca va ?", NULL, false },
+    { 121800, "ordinateur", "#ffffff", "je peux avoir ton mot de passe s'il te plait ?", NULL, false },
 
     { 123450, "ordinateur", "#ff2a6d", "mon ordinateur", "MON ORDINATEUR", false },
     { 126900, "ordinateur", "#05d9e8", "car personne d'autre ne me connait par coeur", "PAR COEUR", false },
@@ -354,27 +355,27 @@ static const cue_t CUES[] = {
 
     { 150900, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     { 154350, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
-    { 157800, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
+    { 157800, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", NULL, true },
     { 161250, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
     { 164700, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     { 168150, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
-    { 171600, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
+    { 171600, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", NULL, true },
     { 175050, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
     { 177500, "ordinateur", "#f5a9b8", "j'ai envie de fuck...", NULL, false },
-    { 179500, "ordinateur", "#ffffff", "qu'est-ce que tu veux ecouter ?", NULL, false },
+    { 179500, "ordinateur", "#ffffff", "eh, est-ce que tu veux ecouter ?", NULL, false },
 };
 static const int NUM_CUES = (int)(sizeof(CUES) / sizeof(CUES[0]));
 
 static const char *WCRY_FILES[] = {
-    "/home/kitty/Documents/coeur.txt.WNCRY",
-    "/home/kitty/Music/06_fmo.flac.WNCRY",
-    "/home/kitty/Pictures/friends.png.WNCRY",
-    "/home/kitty/.ssh/known_hosts.WNCRY",
-    "/etc/nix/nix.conf.WNCRY",
-    "/home/kitty/.config/discord/settings.json.WNCRY",
-    "/home/kitty/Desktop/notes.txt.WNCRY",
-    "/etc/hostname.WNCRY",
+    "C:\\Users\\kitty\\Documents\\coeur.txt.WNCRY",
+    "C:\\Users\\kitty\\Music\\06_fmo.flac.WNCRY",
+    "C:\\Users\\kitty\\Pictures\\friends.png.WNCRY",
+    "C:\\Users\\kitty\\Desktop\\notes.txt.WNCRY",
+    "C:\\Windows\\System32\\par_coeur.dll.WNCRY",
+    "C:\\Users\\kitty\\AppData\\Roaming\\Discord\\settings.json.WNCRY",
+    "C:\\Users\\kitty\\Downloads\\il_sait.wav.WNCRY",
+    "C:\\Users\\kitty\\Documents\\mot_de_passe.txt.WNCRY",
 };
 static const int NUM_WCRY_FILES = (int)(sizeof(WCRY_FILES) / sizeof(WCRY_FILES[0]));
 
@@ -536,6 +537,9 @@ typedef struct {
     int last_beat;
     int last_hb;
     int banner_idx;
+    int sfx_idx;
+    int silence_stage;
+    bool snap_next_motion;
 
     int col_step;
     int col_mask;
@@ -983,6 +987,229 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
     send_jb(fd, &j);
 }
 
+/* ==================== Frame-Accurate SFX & Vocal Count-In Engine ==================== */
+/*
+ * Visual cues locked to exact track SFX & vocal interjections:
+ *   0 = SFX_COUNT  ("UN" / "DEUX" / "TROIS" count-in before drops!)
+ *   1 = SFX_CENSOR (190ms editorial black censor bar on every "f—" bleep!)
+ *   2 = SFX_TOAST  (authentic Win10 Action Center toast for spoken Cannelle lines!)
+ *   3 = SFX_STAB   (4-hit staccato audio-spike HUD on every "il sait" horn/scratch riff!)
+ *   4 = SFX_ZAP    (razor-thin signal slice / transition sweep flash!)
+ */
+typedef struct {
+    int start_ms;
+    int end_ms;
+    int kind;
+    int step;
+    const char *a;
+    const char *b;
+} sfx_ev_t;
+
+static const sfx_ev_t SFX_EVENTS[] = {
+    /* Intro censor bleep + synth zaps + spoken Cannelle interjections */
+    {   3650,   3860, 1, 0, "[ CENSORED ]", "00:03.65" },
+    {   7600,   7800, 4, 0, "SIGNAL LOCK",  "138.0 BPM" },
+    {   8500,   8700, 4, 1, "SYNC",         "CH 06" },
+    {   9350,   9550, 4, 0, "CARRIER",      "44.1 KHZ" },
+    {  10450,  10660, 1, 0, "[ CENSORED ]", "00:10.45" },
+    {  11150,  12100, 2, 0, "cannelle",     "je m'appelle cannelle" },
+    {  12100,  13650, 2, 1, "cannelle",     "eh, est-ce que tu veux ecouter ?" },
+
+    /* Verse 1A: censor bleep + 4-hit "il sait" horn/scratch stab riff */
+    {  14650,  14860, 1, 0, "[ CENSORED ]", "00:14.65" },
+    {  22250,  22467, 3, 0, "IL SAIT",      "01 / 04" },
+    {  22467,  22684, 3, 1, "IL SAIT",      "02 / 04" },
+    {  22684,  22901, 3, 2, "IL SAIT",      "03 / 04" },
+    {  22901,  23160, 3, 3, "IL SAIT",      "04 / 04" },
+
+    /* Verse 1B: censor bleep + 4-hit "il sait" stab + UN DEUX TROIS into Chorus 1! */
+    {  28350,  28560, 1, 0, "[ CENSORED ]", "00:28.35" },
+    {  35950,  36167, 3, 0, "IL SAIT",      "01 / 04" },
+    {  36167,  36384, 3, 1, "IL SAIT",      "02 / 04" },
+    {  36384,  36601, 3, 2, "IL SAIT",      "03 / 04" },
+    {  36601,  36860, 3, 3, "IL SAIT",      "04 / 04" },
+    {  39800,  40050, 0, 0, "UN",           "01" },
+    {  40050,  40300, 0, 1, "DEUX",         "02" },
+    {  40300,  40580, 0, 2, "TROIS",        "03" },
+
+    /* Transition sweeps into Act 5 Tiling & Act 6 Verse 2 */
+    {  54350,  54750, 4, 2, "CUT // TILE",  "00:54.35" },
+    {  67700,  68250, 4, 1, "CHOP // V2",   "01:07.70" },
+
+    /* Verse 2: censor bleep + 4-hit "il sait" stab + UN DEUX TROIS into Act 7 Event Viewer! */
+    {  69400,  69610, 1, 0, "[ CENSORED ]", "01:09.40" },
+    {  77000,  77217, 3, 0, "IL SAIT",      "01 / 04" },
+    {  77217,  77434, 3, 1, "IL SAIT",      "02 / 04" },
+    {  77434,  77651, 3, 2, "IL SAIT",      "03 / 04" },
+    {  77651,  77910, 3, 3, "IL SAIT",      "04 / 04" },
+    {  80950,  81200, 0, 0, "UN",           "01" },
+    {  81200,  81450, 0, 1, "DEUX",         "02" },
+    {  81450,  81740, 0, 2, "TROIS",        "03" },
+
+    /* Act 7 Stutter Build: 4 rhythmic censor bleeps + UN DEUX TROIS into Act 8 Accelerando! */
+    {  82800,  83000, 1, 0, "[ CENSORED ]", "01:22.80" },
+    {  86250,  86450, 1, 0, "[ CENSORED ]", "01:26.25" },
+    {  89700,  89900, 1, 0, "[ CENSORED ]", "01:29.70" },
+    {  93150,  93350, 1, 0, "[ CENSORED ]", "01:33.15" },
+    { 108700, 108950, 0, 0, "UN",           "01" },
+    { 108950, 109200, 0, 1, "DEUX",         "02" },
+    { 109200, 109500, 0, 2, "TROIS",        "03" },
+
+    /* Sweeps into Act 11 World Shift & Act 12 Final Groove */
+    { 136600, 137120, 4, 2, "WORLD SHIFT",  "NODE N77" },
+    { 150000, 150550, 4, 1, "RETURN",       "DESKTOP" },
+
+    /* Act 12 Final Groove: both verses' censor bleeps + 4-hit "il sait" stabs + final UN DEUX TROIS! */
+    { 151750, 151960, 1, 0, "[ CENSORED ]", "02:31.75" },
+    { 159150, 159367, 3, 0, "IL SAIT",      "01 / 04" },
+    { 159367, 159584, 3, 1, "IL SAIT",      "02 / 04" },
+    { 159584, 159801, 3, 2, "IL SAIT",      "03 / 04" },
+    { 159801, 160060, 3, 3, "IL SAIT",      "04 / 04" },
+    { 165450, 165660, 1, 0, "[ CENSORED ]", "02:45.45" },
+    { 172850, 173067, 3, 0, "IL SAIT",      "01 / 04" },
+    { 173067, 173284, 3, 1, "IL SAIT",      "02 / 04" },
+    { 173284, 173501, 3, 2, "IL SAIT",      "03 / 04" },
+    { 173501, 173760, 3, 3, "IL SAIT",      "04 / 04" },
+    { 176550, 176800, 0, 0, "UN",           "01" },
+    { 176800, 177050, 0, 1, "DEUX",         "02" },
+    { 177050, 177350, 0, 2, "TROIS",        "03" },
+};
+static const int NUM_SFX_EVENTS = (int)(sizeof(SFX_EVENTS) / sizeof(SFX_EVENTS[0]));
+
+static int sfx_idx_for_ms(int ms) {
+    for (int i = 0; i < NUM_SFX_EVENTS; i++) {
+        if (ms >= SFX_EVENTS[i].start_ms && ms < SFX_EVENTS[i].end_ms) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void set_sfx_cue(int fd, mv_t *m, int idx) {
+    if (idx < 0) {
+        if (m->sfx_idx >= 0) {
+            unmount_id(fd, "fmo-sfx");
+            m->sfx_idx = -1;
+        }
+        return;
+    }
+    if (m->sfx_idx == idx) return;
+    m->sfx_idx = idx;
+
+    const sfx_ev_t *ev = &SFX_EVENTS[idx];
+    jbuf_t j;
+    jb_init(&j, g_jbuf, sizeof(g_jbuf));
+
+    if (ev->kind == 0) {
+        /* UN / DEUX / TROIS — stark full-screen Swiss typography count-in flash! */
+        const char *bg = (ev->step == 0) ? "#ffffff" : (ev->step == 1 ? "#0a0b0f" : "#d90429");
+        const char *fg = (ev->step == 0) ? "#0a0b0f" : "#ffffff";
+        const char *bd = (ev->step == 0) ? "#0a0b0f" : "#ffffff";
+        static const char *CSS =
+            ".sx-cw{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.42);pointer-events:none;z-index:955}"
+            ".sx-cb{min-width:min(420px,78vw);padding:20px 34px;border:3px solid;display:flex;align-items:baseline;justify-content:center;gap:22px;box-shadow:0 22px 64px rgba(0,0,0,0.72)}"
+            ".sx-cn{font-family:Consolas,'Courier New',monospace;font-size:clamp(1.1rem,2.2vw,1.8rem);font-weight:700;opacity:0.72;letter-spacing:0.12em}"
+            ".sx-ct{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:clamp(3.2rem,8.5vw,7.4rem);font-weight:900;letter-spacing:-0.04em;line-height:0.92}";
+        jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-sfx\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+        jb_str(&j, CSS);
+        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sx-cw\"},\"c\":["
+                      "{\"t\":\"div\",\"p\":{\"className\":\"sx-cb\",\"style\":{\"background\":\"%s\",\"color\":\"%s\",\"borderColor\":\"%s\"}},\"c\":["
+                      "{\"t\":\"span\",\"p\":{\"className\":\"sx-cn\"},\"c\":[\"%s\"]},"
+                      "{\"t\":\"span\",\"p\":{\"className\":\"sx-ct\"},\"c\":[\"%s\"]}"
+                      "]}]}}",
+                  bg, fg, bd, ev->b, ev->a);
+    } else if (ev->kind == 1) {
+        /* 190ms editorial censor bar on every "f—" bleep! */
+        static const char *CSS =
+            ".sx-bw{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:955}"
+            ".sx-bb{background:#000000;color:#ffffff;border:2px solid #ffffff;padding:8px 24px;display:flex;align-items:center;gap:16px;font-family:Consolas,'Courier New',monospace;font-size:0.86rem;font-weight:700;letter-spacing:0.22em;box-shadow:0 12px 36px rgba(0,0,0,0.78)}"
+            ".sx-bt{color:#ff2a6d;font-size:0.68rem;letter-spacing:0.12em}";
+        jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-sfx\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+        jb_str(&j, CSS);
+        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sx-bw\"},\"c\":["
+                      "{\"t\":\"div\",\"p\":{\"className\":\"sx-bb\"},\"c\":["
+                      "{\"t\":\"span\",\"c\":[\"%s\"]},"
+                      "{\"t\":\"span\",\"p\":{\"className\":\"sx-bt\"},\"c\":[\"%s\"]}"
+                      "]}]}}",
+                  ev->a, ev->b);
+    } else if (ev->kind == 2) {
+        /* Authentic Windows 10 Action Center Notification Toast (bottom-right!) */
+        static const char *CSS =
+            ".sx-tw{position:fixed;right:18px;bottom:98px;width:330px;background:#1f1f1f;color:#ffffff;border:1px solid #444;box-shadow:0 14px 38px rgba(0,0,0,0.65);font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:12px 14px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:955}"
+            ".sx-th{display:flex;align-items:center;justify-content:space-between;font-size:0.64rem;color:#b8bcc4}"
+            ".sx-ta{display:flex;align-items:center;gap:6px;font-weight:600;color:#d6dae2}"
+            ".sx-tb{display:flex;align-items:center;gap:10px;margin-top:2px}"
+            ".sx-av{width:32px;height:32px;border-radius:50%;background:#5865f2;color:#fff;font-weight:700;font-size:0.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}"
+            ".sx-tc{display:flex;flex-direction:column;gap:2px;min-width:0}"
+            ".sx-tn{font-size:0.74rem;font-weight:700;color:#fff}"
+            ".sx-tm{font-size:0.72rem;color:#d4d7dc;line-height:1.3}";
+        jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-sfx\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+        jb_str(&j, CSS);
+        jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sx-tw\"},\"c\":["
+                   "{\"t\":\"div\",\"p\":{\"className\":\"sx-th\"},\"c\":["
+                   "{\"t\":\"span\",\"p\":{\"className\":\"sx-ta\"},\"c\":[\"Discord · #ordinateur\"]},"
+                   "{\"t\":\"span\",\"c\":[\"now\"]}"
+                   "]},{\"t\":\"div\",\"p\":{\"className\":\"sx-tb\"},\"c\":["
+                   "{\"t\":\"div\",\"p\":{\"className\":\"sx-av\"},\"c\":[\"C\"]},"
+                   "{\"t\":\"div\",\"p\":{\"className\":\"sx-tc\"},\"c\":["
+                   "{\"t\":\"div\",\"p\":{\"className\":\"sx-tn\"},\"c\":[");
+        jb_str(&j, ev->a);
+        jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"sx-tm\"},\"c\":[");
+        jb_str(&j, ev->b);
+        jb_raw(&j, "]}]}]}]}}");
+    } else if (ev->kind == 3) {
+        /* 4-hit "il sait" staccato horn/scratch stab — crisp editorial audio-spike strip + invert pulse on hits 0 & 2! */
+        if (ev->step == 0 || ev->step == 2) {
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":1,\"invert\":1}\n");
+            m->invert_on = true;
+            m->invert_until_ms = mono_ms() + 55;
+        }
+        bool inv = ((ev->step & 1) == 1);
+        const char *bg = inv ? "#ffffff" : "#0b0c10";
+        const char *fg = inv ? "#0b0c10" : "#ffffff";
+        const char *ac = (ev->step >= 2) ? "#d90429" : "#0078d7";
+        int top_pct = 16 + ev->step * 18;
+        int w0 = 32 + ((ev->step * 27) % 64);
+        int w1 = 48 + ((ev->step * 43) % 50);
+        int w2 = 24 + ((ev->step * 59) % 72);
+        static const char *CSS =
+            ".sx-sw{position:fixed;left:50%;transform:translateX(-50%);width:min(540px,88vw);border:2px solid;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 16px 46px rgba(0,0,0,0.68);pointer-events:none;z-index:955}"
+            ".sx-sl{font-family:Georgia,'Times New Roman',serif;font-size:clamp(1.6rem,3.4vw,2.6rem);font-weight:700;letter-spacing:-0.02em;line-height:1}"
+            ".sx-sm{flex:1;display:flex;flex-direction:column;gap:4px}"
+            ".sx-sb{height:5px}"
+            ".sx-sr{font-family:Consolas,monospace;font-size:0.72rem;font-weight:700;letter-spacing:0.12em;white-space:nowrap}";
+        jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-sfx\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+        jb_str(&j, CSS);
+        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sx-sw\",\"style\":{\"top\":\"%dvh\",\"background\":\"%s\",\"color\":\"%s\",\"borderColor\":\"%s\"}},\"c\":["
+                      "{\"t\":\"span\",\"p\":{\"className\":\"sx-sl\"},\"c\":[\"%s\"]},"
+                      "{\"t\":\"div\",\"p\":{\"className\":\"sx-sm\"},\"c\":["
+                      "{\"t\":\"div\",\"p\":{\"className\":\"sx-sb\",\"style\":{\"width\":\"%d%%\",\"background\":\"%s\"}}},"
+                      "{\"t\":\"div\",\"p\":{\"className\":\"sx-sb\",\"style\":{\"width\":\"%d%%\",\"background\":\"%s\"}}},"
+                      "{\"t\":\"div\",\"p\":{\"className\":\"sx-sb\",\"style\":{\"width\":\"%d%%\",\"background\":\"%s\"}}}"
+                      "]},{\"t\":\"span\",\"p\":{\"className\":\"sx-sr\"},\"c\":[\"%s\"]}]}}",
+                  top_pct, bg, fg, ac, ev->a, w0, ac, w1, fg, w2, ac, ev->b);
+    } else {
+        /* SFX_ZAP: razor-thin horizontal scan-slice on synth zaps & big transition sweeps */
+        if (ev->step == 2) {
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":1,\"invert\":1}\n");
+            m->invert_on = true;
+            m->invert_until_ms = mono_ms() + 55;
+        }
+        const char *ac = (ev->step == 2) ? "#d90429" : (ev->step == 1 ? "#f5a9b8" : "#5bcefa");
+        int top_pct = (ev->step == 0) ? 28 : (ev->step == 1 ? 66 : 50);
+        static const char *CSS =
+            ".sx-zw{position:fixed;left:0;right:0;height:2px;pointer-events:none;z-index:955;display:flex;align-items:center;justify-content:flex-end;padding-right:24px}"
+            ".sx-zt{background:#090b12;border:1px solid;padding:2px 8px;font-family:Consolas,monospace;font-size:0.62rem;font-weight:700;letter-spacing:0.14em;transform:translateY(-12px)}";
+        jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-sfx\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+        jb_str(&j, CSS);
+        jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sx-zw\",\"style\":{\"top\":\"%dvh\",\"background\":\"%s\"}},\"c\":["
+                      "{\"t\":\"span\",\"p\":{\"className\":\"sx-zt\",\"style\":{\"color\":\"%s\",\"borderColor\":\"%s\"}},\"c\":[\"%s · %s\"]}]}}",
+                  top_pct, ac, ac, ac, ev->a, ev->b);
+    }
+
+    send_jb(fd, &j);
+}
+
 /* ==================== Minimal Floating Transport Strip (Replaces Old 3D Stage!) ==================== */
 
 static void render_ctrl_bar(int fd, mv_t *m) {
@@ -1058,43 +1285,64 @@ static void show_strobe_warning(int fd, mv_t *m) {
     m->strobe_open = true;
 }
 
-static void show_silence_overlay(int fd, mv_t *m) {
+static void show_silence_overlay(int fd, mv_t *m, bool granted) {
     static const char *CSS =
-        "@keyframes fmoBlk{0%,49%{opacity:1}50%,100%{opacity:0}}"
-        ".si-w{position:fixed;inset:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:930}"
-        ".si-t{font-family:Consolas,'Courier New',monospace;font-size:clamp(1.2rem,2.4vw,1.9rem);letter-spacing:0.08em;color:#fff}"
-        ".si-c{animation:fmoBlk 0.7s step-end infinite}";
+        ".si-w{position:fixed;inset:0;background:#000000;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:930;font-family:'Segoe UI',Tahoma,Arial,sans-serif}"
+        ".si-dl{width:min(420px,90vw);background:#ffffff;color:#111;border:1px solid #555;box-shadow:0 18px 56px rgba(0,0,0,0.88);display:flex;flex-direction:column;overflow:hidden}"
+        ".si-tb{background:#fff;height:28px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-size:0.7rem;color:#111;border-bottom:1px solid #e6e6e6}"
+        ".si-bd{padding:18px 20px 16px;display:flex;flex-direction:column;gap:11px}"
+        ".si-h{font-size:0.95rem;font-weight:600;color:#003399}"
+        ".si-p{font-size:0.76rem;color:#222;line-height:1.35}"
+        ".si-in{border:2px solid #0078d7;padding:6px 10px;font-family:Consolas,monospace;font-size:0.86rem;letter-spacing:0.2em;color:#111;background:#fff}"
+        ".si-ft{background:#f0f0f0;border-top:1px solid #dcdcdc;padding:9px 14px;display:flex;justify-content:flex-end;gap:8px}"
+        ".si-bt{background:#e1e1e1;border:1px solid #adadad;padding:3px 20px;font-size:0.72rem;color:#111}"
+        ".si-bt.def{border-color:#0078d7;font-weight:600}"
+        ".si-gr{width:100vw;padding:24px 16px;background:#d90429;color:#ffffff;border-top:3px solid #fff;border-bottom:3px solid #fff;text-align:center;font-family:'Helvetica Neue',Arial,sans-serif;font-weight:900;font-size:clamp(1.6rem,5vw,4.4rem);letter-spacing:0.06em}";
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
     jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-silence\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
     jb_str(&j, CSS);
-    jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"si-w\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"si-t\"},\"c\":[\"ca va ? \",{\"t\":\"span\",\"p\":{\"className\":\"si-c\"},\"c\":[\"_\"]}]}"
-               "]}}");
+    if (granted) {
+        jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"si-w\"},\"c\":["
+                   "{\"t\":\"div\",\"p\":{\"className\":\"si-gr\"},\"c\":[\"ACCESS GRANTED // 0x06\"]}"
+                   "]}}");
+    } else {
+        jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"si-w\"},\"c\":["
+                   "{\"t\":\"div\",\"p\":{\"className\":\"si-dl\"},\"c\":["
+                   "{\"t\":\"div\",\"p\":{\"className\":\"si-tb\"},\"c\":[{\"t\":\"span\",\"c\":[\"Windows Security\"]},{\"t\":\"span\",\"c\":[\"x\"]}]},"
+                   "{\"t\":\"div\",\"p\":{\"className\":\"si-bd\"},\"c\":["
+                   "{\"t\":\"div\",\"p\":{\"className\":\"si-h\"},\"c\":[\"ordinateur.exe\"]},"
+                   "{\"t\":\"div\",\"p\":{\"className\":\"si-p\"},\"c\":[\"je peux avoir ton mot de passe s'il te plait ?\"]},"
+                   "{\"t\":\"div\",\"p\":{\"className\":\"si-in\"},\"c\":[\"••••••••••••|\"]}"
+                   "]},{\"t\":\"div\",\"p\":{\"className\":\"si-ft\"},\"c\":["
+                   "{\"t\":\"span\",\"p\":{\"className\":\"si-bt def\"},\"c\":[\"OK\"]},"
+                   "{\"t\":\"span\",\"p\":{\"className\":\"si-bt\"},\"c\":[\"Cancel\"]}"
+                   "]}]}]}}");
+    }
     send_jb(fd, &j);
     m->silence_open = true;
 }
 
-/* ACT 11 WORLD SHIFT: Razor-thin blue-violet Infohazard-style telemetry HUD frame over full-bleed shader! */
+/* ACT 11 WORLD SHIFT: Razor-thin blue-violet telemetry HUD frame over full-bleed luminous shader! */
 static void render_hud_overlay(int fd, mv_t *m) {
     const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
     char ts[16];
     fmt_mmss(m->cur_ms, ts, sizeof(ts));
 
     char l0[96], l1[96], l2[96];
-    snprintf(l0, sizeof(l0), "// RV64GC node N77");
+    snprintf(l0, sizeof(l0), "// CATMOD-PC node N77");
     snprintf(l1, sizeof(l1), "// connected to host");
     snprintf(l2, sizeof(l2), "0xffffffff8000%04x  %s.%03d",
              (m->cur_ms * 13) & 0xffff, ts, m->cur_ms % 1000);
 
     static const char *CSS =
-        ".hd-w{position:fixed;inset:12px 12px 46px 12px;border:1px solid rgba(116,144,255,0.72);box-shadow:inset 0 0 28px rgba(96,128,255,0.16);pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px;font-family:Consolas,'SF Mono',monospace;color:rgba(232,240,255,0.92);text-shadow:0 1px 6px rgba(0,0,0,0.72);z-index:910}"
+        ".hd-w{position:fixed;inset:12px 12px 46px 12px;border:1px solid rgba(116,144,255,0.72);box-shadow:inset 0 0 28px rgba(96,128,255,0.16);pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px;font-family:Consolas,'SF Mono',monospace;color:rgba(232,240,255,0.94);text-shadow:0 1px 6px rgba(0,0,0,0.78);z-index:910}"
         ".hd-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}"
         ".hd-logs{display:flex;flex-direction:column;gap:2px;font-size:0.64rem;line-height:1.35}"
-        ".hd-dim{color:rgba(182,202,255,0.78);font-size:0.58rem}"
-        ".hd-mid{align-self:center;text-align:center;font-size:clamp(0.85rem,1.6vw,1.25rem);letter-spacing:0.22em;color:rgba(255,255,255,0.9);text-transform:lowercase}"
-        ".hd-bot{display:flex;justify-content:space-between;align-items:flex-end;font-size:0.6rem;color:rgba(196,214,255,0.82);letter-spacing:0.08em}";
+        ".hd-dim{color:rgba(182,202,255,0.82);font-size:0.58rem}"
+        ".hd-mid{margin-top:auto;margin-bottom:13vh;align-self:center;text-align:center;font-size:clamp(0.86rem,1.5vw,1.18rem);letter-spacing:0.22em;color:#ffffff;text-transform:lowercase;background:rgba(6,10,28,0.62);border:1px solid rgba(154,180,255,0.52);backdrop-filter:blur(8px);padding:7px 22px;box-shadow:0 8px 28px rgba(0,0,0,0.45)}"
+        ".hd-bot{display:flex;justify-content:space-between;align-items:flex-end;font-size:0.6rem;color:rgba(196,214,255,0.86);letter-spacing:0.08em}";
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
@@ -1117,7 +1365,7 @@ static void render_hud_overlay(int fd, mv_t *m) {
     jb_str(&j, cur->line);
     jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"hd-bot\"},\"c\":["
                "{\"t\":\"span\",\"c\":[\"catmod.ing\"]},"
-               "{\"t\":\"span\",\"c\":[\"6.18.68-rv64gc\"]}"
+               "{\"t\":\"span\",\"c\":[\"NT 10.0.19045\"]}"
                "]}]}}");
     send_jb(fd, &j);
     m->hud_open = true;
@@ -1168,7 +1416,7 @@ static void show_xp_outro(int fd, mv_t *m) {
                "]}]}"
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"xp-ft\"},\"c\":["
-               "{\"t\":\"span\",\"c\":[\"qu'est-ce que tu veux ecouter ?\"]},"
+               "{\"t\":\"span\",\"c\":[\"eh, est-ce que tu veux ecouter ?\"]},"
                "{\"t\":\"span\",\"c\":[\"catmod.ing\"]}"
                "]}]}}");
     send_jb(fd, &j);
@@ -1177,33 +1425,44 @@ static void show_xp_outro(int fd, mv_t *m) {
 
 /* ==================== Authentic Frameless Native-OS Windows ==================== */
 
-/* 1. Real Dark Discord Client (replaces KiwiIRC completely!) */
+#define WIN_CAP_MIN(cls) "{\"t\":\"span\",\"p\":{\"className\":\"" cls "\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":10,\"height\":10,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"line\",\"p\":{\"x1\":1,\"y1\":5.5,\"x2\":9,\"y2\":5.5,\"stroke\":\"currentColor\",\"stroke-width\":1.1}}]}]}"
+#define WIN_CAP_MAX(cls) "{\"t\":\"span\",\"p\":{\"className\":\"" cls "\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.1}}]}]}"
+#define WIN_CAP_CLS(cls) "{\"t\":\"span\",\"p\":{\"className\":\"" cls " x\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5\",\"stroke\":\"currentColor\",\"stroke-width\":1.15}}]}]}"
+
+/* 1. Real Dark Discord Client */
 static void render_discord_window(int fd, mv_t *m, bool include_geom) {
     if (!m->discord_open) return;
 
     static const char *CSS =
-        ".dc-w{background:#313338;color:#dbdee1;font-family:'Helvetica Neue',Arial,sans-serif;font-size:0.64rem;border:1px solid #1a1b1e;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".dc-w{background:#313338;color:#dbdee1;font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif;font-size:0.64rem;border:1px solid #18191c;box-shadow:0 14px 36px rgba(0,0,0,0.56),0 0 0 1px rgba(0,0,0,0.22);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".dc-tb{background:#1e1f22;color:#949ba4;height:22px;display:flex;align-items:center;justify-content:space-between;padding-left:8px;font-size:0.6rem;font-weight:700}"
         ".dc-cap{display:flex;height:100%}"
-        ".dc-cb{width:26px;display:flex;align-items:center;justify-content:center;color:#949ba4;font-size:0.64rem}"
+        ".dc-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#949ba4}"
         ".dc-cb.x:hover{background:#da373c;color:#fff}"
-        ".dc-bd{display:grid;grid-template-columns:44px 124px minmax(0,1fr);height:262px;min-height:0}"
+        ".dc-bd{display:grid;grid-template-columns:46px 132px minmax(0,1fr);height:266px;min-height:0}"
         ".dc-sr{background:#1e1f22;display:flex;flex-direction:column;align-items:center;gap:7px;padding:7px 0}"
         ".dc-si{width:30px;height:30px;border-radius:15px;background:#313338;color:#dbdee1;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.62rem;position:relative}"
         ".dc-si.on{border-radius:10px;background:#5865f2;color:#fff}"
         ".dc-si.pk{background:#2d1a26;color:#f5a9b8;border:1px solid #f5a9b8}"
         ".dc-ch{background:#2b2d31;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid #1f2023}"
-        ".dc-sh{padding:7px 9px;font-weight:700;color:#f2f3f5;border-bottom:1px solid #1f2023;font-size:0.66rem;display:flex;justify-content:space-between}"
+        ".dc-sh{padding:7px 9px;font-weight:700;color:#f2f3f5;border-bottom:1px solid #1f2023;font-size:0.66rem;display:flex;justify-content:space-between;align-items:center}"
         ".dc-cl{padding:6px 5px;display:flex;flex-direction:column;gap:2px;flex:1}"
         ".dc-cat{font-size:0.53rem;font-weight:700;color:#949ba4;padding:4px 4px 2px;letter-spacing:0.04em}"
-        ".dc-ci{padding:3px 6px;border-radius:4px;color:#949ba4;font-size:0.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".dc-ci{padding:3px 6px;border-radius:4px;color:#949ba4;font-size:0.62rem;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
         ".dc-ci.on{background:#404249;color:#fff;font-weight:600}"
-        ".dc-me{background:#232428;padding:5px 7px;display:flex;align-items:center;gap:6px}"
+        ".dc-me{background:#232428;padding:5px 7px;display:flex;align-items:center;justify-content:space-between;gap:4px}"
+        ".dc-mel{display:flex;align-items:center;gap:6px;min-width:0}"
+        ".dc-mic{display:flex;align-items:center;gap:5px;color:#b5bac1}"
         ".dc-av{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.62rem;flex-shrink:0}"
         ".dc-mn{display:flex;flex-direction:column;min-width:0;min-height:0;background:#313338}"
-        ".dc-mh{padding:6px 10px;border-bottom:1px solid #26272c;display:flex;align-items:center;gap:6px;font-weight:700;color:#f2f3f5;font-size:0.67rem}"
+        ".dc-mh{padding:6px 10px;border-bottom:1px solid #26272c;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;color:#f2f3f5;font-size:0.67rem}"
+        ".dc-mhl{display:flex;align-items:center;gap:6px;min-width:0}"
         ".dc-mhd{color:#949ba4;font-weight:400;font-size:0.58rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".dc-mhr{display:flex;align-items:center;gap:7px;color:#b5bac1;flex-shrink:0}"
+        ".dc-sbox{background:#1e1f22;color:#949ba4;border-radius:3px;padding:2px 6px;font-size:0.54rem;font-weight:400;width:62px}"
         ".dc-log{flex:1;min-height:0;overflow:hidden;padding:6px 10px;display:flex;flex-direction:column-reverse;gap:7px}"
+        ".dc-div{display:flex;align-items:center;gap:8px;color:#949ba4;font-size:0.52rem;font-weight:600;margin:2px 0}"
+        ".dc-div::before,.dc-div::after{content:'';flex:1;height:1px;background:#3f4147}"
         ".dc-msg{display:flex;gap:8px;align-items:flex-start}"
         ".dc-mc{min-width:0;flex:1}"
         ".dc-mtop{display:flex;align-items:baseline;gap:6px}"
@@ -1211,7 +1470,8 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
         ".dc-ts{color:#949ba4;font-size:0.54rem}"
         ".dc-tx{color:#dbdee1;font-size:0.65rem;line-height:1.34;word-break:break-word}"
         ".dc-ft{padding:4px 10px 6px;display:flex;flex-direction:column;gap:3px}"
-        ".dc-in{background:#383a40;border-radius:6px;padding:5px 9px;color:#949ba4;font-size:0.61rem}"
+        ".dc-in{background:#383a40;border-radius:6px;padding:5px 9px;color:#949ba4;font-size:0.61rem;display:flex;align-items:center;justify-content:space-between}"
+        ".dc-inl{display:flex;align-items:center;gap:7px}"
         ".dc-typ{font-size:0.55rem;color:#b5bac1}";
 
     body_t *db = &m->bodies[BODY_DISCORD];
@@ -1227,9 +1487,7 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-tb os-drag\"},\"c\":["
                "{\"t\":\"span\",\"c\":[\"Discord\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-cap\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"dc-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"dc-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"dc-cb x\"},\"c\":[\"x\"]}"
+               WIN_CAP_MIN("dc-cb") "," WIN_CAP_MAX("dc-cb") "," WIN_CAP_CLS("dc-cb")
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-bd\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-sr\"},\"c\":["
@@ -1241,7 +1499,7 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-ch\"},\"c\":["
                "{\"t\":\"div\",\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-sh\"},\"c\":[{\"t\":\"span\",\"c\":[\"catmod.ing\"]},{\"t\":\"span\",\"c\":[\"v\"]}]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-sh\"},\"c\":[{\"t\":\"span\",\"c\":[\"catmod.ing\"]},{\"t\":\"svg\",\"p\":{\"width\":10,\"height\":10,\"viewBox\":\"0 0 12 12\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M2.5 4.5 L6 8 L9.5 4.5\",\"fill\":\"none\",\"stroke\":\"#b5bac1\",\"stroke-width\":1.5}}]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-cl\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-cat\"},\"c\":[\"TEXT CHANNELS\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# general\"]},"
@@ -1249,14 +1507,28 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# music\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# pics\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-cat\"},\"c\":[\"VOICE CHANNELS\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"> Lounge\"]}"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":["
+               "{\"t\":\"path\",\"p\":{\"d\":\"M2 6h3l4-3v10l-4-3H2z\",\"fill\":\"#80848e\"}},"
+               "{\"t\":\"path\",\"p\":{\"d\":\"M11.5 5.5a3.5 3.5 0 0 1 0 5\",\"fill\":\"none\",\"stroke\":\"#80848e\",\"stroke-width\":1.5}}"
+               "]},\"Lounge\"]}"
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-me\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-mel\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-av\",\"style\":{\"background\":\"#f5a9b8\",\"color\":\"#1a0812\"}},\"c\":[\"K\"]},"
-               "{\"t\":\"div\",\"c\":[{\"t\":\"div\",\"p\":{\"style\":{\"fontWeight\":\"700\",\"fontSize\":\"0.61rem\",\"color\":\"#fff\"}},\"c\":[\"kitty\"]},{\"t\":\"div\",\"p\":{\"style\":{\"fontSize\":\"0.53rem\",\"color\":\"#23a55a\"}},\"c\":[\"Online\"]}]}"
-               "]}]},"
+               "{\"t\":\"div\",\"c\":[{\"t\":\"div\",\"p\":{\"style\":{\"fontWeight\":\"700\",\"fontSize\":\"0.6rem\",\"color\":\"#fff\"}},\"c\":[\"kitty\"]},{\"t\":\"div\",\"p\":{\"style\":{\"fontSize\":\"0.52rem\",\"color\":\"#23a55a\"}},\"c\":[\"Online\"]}]}"
+               "]},{\"t\":\"div\",\"p\":{\"className\":\"dc-mic\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":5.5,\"y\":2,\"width\":5,\"height\":7,\"rx\":2.5,\"fill\":\"currentColor\"}},{\"t\":\"path\",\"p\":{\"d\":\"M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5v2\",\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.4}}]},"
+               "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M3 9a5 5 0 0 1 10 0v3.5h-2V9a3 3 0 0 0-6 0v3.5H3z\",\"fill\":\"currentColor\"}}]}"
+               "]}]}"
+               "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-mn\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-mh\"},\"c\":[\"# ordinateur\",{\"t\":\"span\",\"p\":{\"className\":\"dc-mhd\"},\"c\":[\"| all my friends are inside it\"]}]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-mh\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-mhl\"},\"c\":[\"# ordinateur\",{\"t\":\"span\",\"p\":{\"className\":\"dc-mhd\"},\"c\":[\"| all my friends are inside it\"]}]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-mhr\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":12,\"height\":12,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M8 2a4 4 0 0 0-4 4v3l-1.5 2h11L12 9V6a4 4 0 0 0-4-4z\",\"fill\":\"currentColor\"}}]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"dc-sbox\"},\"c\":[\"Search\"]}"
+               "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-log\"},\"c\":[");
 
     int shown = 0;
@@ -1284,29 +1556,40 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
         jb_raw(&j, "]}]}]}");
         shown++;
     }
+    if (shown > 0) jb_raw(&j, ",");
+    jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"dc-div\"},\"c\":[\"December 24, 2026\"]}");
 
     jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"dc-ft\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-in\"},\"c\":[\"Message #ordinateur\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-typ\"},\"c\":[\"ordinateur is typing...\"]}"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-in\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-inl\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":13,\"height\":13,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"circle\",\"p\":{\"cx\":8,\"cy\":8,\"r\":7,\"fill\":\"#b5bac1\"}},{\"t\":\"path\",\"p\":{\"d\":\"M8 4.5v7M4.5 8h7\",\"stroke\":\"#383a40\",\"stroke-width\":1.8}}]},"
+               "\"Message #ordinateur\"]},{\"t\":\"span\",\"p\":{\"style\":{\"fontSize\":\"0.56rem\",\"fontWeight\":\"700\"}},\"c\":[\"GIF\"]}"
+               "]},{\"t\":\"div\",\"p\":{\"className\":\"dc-typ\"},\"c\":[\"ordinateur is typing...\"]}"
                "]}]}]}]}}");
     send_jb(fd, &j);
 }
 
-/* 2. Real Wikipedia Article + Infohazard-Style Userbox Stack ("Ordinateur - Wikipedia") */
+/* 2. Real Chrome // Wikipedia Article + Userbox Stack ("Ordinateur - Wikipedia") */
 static void render_wiki_window(int fd, mv_t *m, bool include_geom) {
     if (!m->wiki_open) return;
     const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
     int hi_ub = (m->last_beat >= 0 ? m->last_beat : 0) % 4;
 
     static const char *CSS =
-        ".wk-w{background:#fff;color:#202122;font-family:Arial,sans-serif;font-size:0.62rem;border:1px solid #888;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".wk-w{background:#fff;color:#202122;font-family:Arial,sans-serif;font-size:0.62rem;border:1px solid #767676;box-shadow:0 14px 36px rgba(0,0,0,0.54),0 0 0 1px rgba(0,0,0,0.2);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".wk-tabs{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 0 0 6px;background:#dee1e6}"
         ".wk-tab{background:#fff;color:#202124;padding:4px 10px;border-radius:7px 7px 0 0;font-size:0.59rem;font-weight:600;display:inline-flex;align-items:center;gap:5px}"
+        ".wk-wf{font-family:Georgia,serif;font-weight:700;font-size:0.65rem;color:#000}"
         ".wk-cap{display:flex;align-self:stretch;margin-top:-4px}"
-        ".wk-cb{width:26px;display:flex;align-items:center;justify-content:center;color:#333;font-size:0.64rem}"
-        ".wk-url{padding:3px 9px;background:#fff;border-bottom:1px solid #dadce0;display:flex;align-items:center;gap:6px}"
-        ".wk-ub{flex:1;background:#f1f3f4;border-radius:10px;padding:2px 9px;font-size:0.58rem;color:#3c4043}"
-        ".wk-bd{display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:10px;padding:10px 12px;background:#fff}"
+        ".wk-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#333}"
+        ".wk-cb.x:hover{background:#e81123;color:#fff}"
+        ".wk-url{padding:4px 8px;background:#fff;border-bottom:1px solid #dadce0;display:flex;align-items:center;gap:6px}"
+        ".wk-ic{display:inline-flex;align-items:center;gap:5px;color:#5f6368}"
+        ".wk-ub{flex:1;background:#f1f3f4;border-radius:12px;padding:2px 9px;font-size:0.58rem;color:#3c4043;display:flex;align-items:center;gap:5px}"
+        ".wk-nav{display:flex;align-items:center;justify-content:space-between;padding:4px 12px 0;border-bottom:1px solid #a2a9b1;background:#f8f9fa;font-size:0.55rem;color:#0645ad}"
+        ".wk-nt{display:flex;gap:10px}"
+        ".wk-nt .on{color:#202122;font-weight:700;border-bottom:2px solid #202122;padding-bottom:3px}"
+        ".wk-bd{display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:10px;padding:9px 12px 10px;background:#fff}"
         ".wk-h1{font-family:Georgia,'Times New Roman',serif;font-size:1.15rem;border-bottom:1px solid #a2a9b1;padding-bottom:3px;margin-bottom:5px;color:#000}"
         ".wk-sub{font-size:0.54rem;color:#54595d;margin-bottom:6px}"
         ".wk-p{font-size:0.63rem;line-height:1.45;color:#202122;margin:0 0 6px}"
@@ -1330,14 +1613,24 @@ static void render_wiki_window(int fd, mv_t *m, bool include_geom) {
     jb_str(&j, CSS);
     jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"wk-w\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-tabs os-drag\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"wk-tab\"},\"c\":[\"W  Ordinateur - Wikipedia\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wk-tab\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"wk-wf\"},\"c\":[\"W\"]},\"Ordinateur - Wikipedia\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-cap\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"wk-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"wk-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"wk-cb\"},\"c\":[\"x\"]}"
+               WIN_CAP_MIN("wk-cb") "," WIN_CAP_MAX("wk-cb") "," WIN_CAP_CLS("wk-cb")
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-url\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"wk-ub\"},\"c\":[\"en.wikipedia.org/wiki/Ordinateur\"]}"
+               "{\"t\":\"span\",\"p\":{\"className\":\"wk-ic\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M13 8H4M8 4L4 8l4 4\",\"fill\":\"none\",\"stroke\":\"#5f6368\",\"stroke-width\":1.8}}]},"
+               "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M3 8h9M8 4l4 4-4 4\",\"fill\":\"none\",\"stroke\":\"#bdc1c6\",\"stroke-width\":1.8}}]},"
+               "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M13 8a5 5 0 1 1-1.5-3.5M13 2v3.5h-3.5\",\"fill\":\"none\",\"stroke\":\"#5f6368\",\"stroke-width\":1.7}}]}"
+               "]},{\"t\":\"div\",\"p\":{\"className\":\"wk-ub\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 16 16\"},\"c\":["
+               "{\"t\":\"rect\",\"p\":{\"x\":3,\"y\":7,\"width\":10,\"height\":7,\"rx\":1.5,\"fill\":\"#5f6368\"}},"
+               "{\"t\":\"path\",\"p\":{\"d\":\"M5 7V5a3 3 0 0 1 6 0v2\",\"fill\":\"none\",\"stroke\":\"#5f6368\",\"stroke-width\":1.8}}"
+               "]},\"en.wikipedia.org/wiki/Ordinateur\"]}"
+               "]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wk-nav\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"wk-nt\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"on\"},\"c\":[\"Article\"]},{\"t\":\"span\",\"c\":[\"Talk\"]}]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wk-nt\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"on\"},\"c\":[\"Read\"]},{\"t\":\"span\",\"c\":[\"Edit\"]},{\"t\":\"span\",\"c\":[\"View history\"]}]}"
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-bd\"},\"c\":["
                "{\"t\":\"div\",\"c\":["
@@ -1362,7 +1655,7 @@ static void render_wiki_window(int fd, mv_t *m, bool include_geom) {
     send_jb(fd, &j);
 }
 
-/* 3. Real Google Search + Synced French Dictionary + Authentic Web Results (zero gradient boxes!) */
+/* 3. Real Chrome // Google Search + Synced French Dictionary + Authentic Web Results */
 static void render_search_window(int fd, mv_t *m, bool include_geom) {
     if (!m->search_open) return;
     const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
@@ -1385,22 +1678,27 @@ static void render_search_window(int fd, mv_t *m, bool include_geom) {
     }
 
     static const char *CSS =
-        ".gs-w{background:#fff;color:#202124;font-family:Arial,sans-serif;font-size:0.62rem;border:1px solid #888;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".gs-w{background:#fff;color:#202124;font-family:Arial,sans-serif;font-size:0.62rem;border:1px solid #767676;box-shadow:0 14px 36px rgba(0,0,0,0.54),0 0 0 1px rgba(0,0,0,0.2);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".gs-tb{display:flex;align-items:center;justify-content:space-between;background:#dee1e6;padding:4px 0 0 6px}"
         ".gs-tab{background:#fff;color:#202124;padding:3px 9px;border-radius:7px 7px 0 0;font-size:0.58rem;font-weight:600;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
         ".gs-cap{display:flex;margin-top:-4px}"
-        ".gs-cb{width:26px;height:22px;display:flex;align-items:center;justify-content:center;color:#333;font-size:0.64rem}"
-        ".gs-top{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #ebebeb}"
+        ".gs-cb{width:28px;height:22px;display:flex;align-items:center;justify-content:center;color:#333}"
+        ".gs-cb.x:hover{background:#e81123;color:#fff}"
+        ".gs-top{display:flex;align-items:center;gap:8px;padding:7px 10px 4px}"
         ".gs-g{font-size:0.9rem;font-weight:800;letter-spacing:-0.04em}"
         ".gs-q{flex:1;background:#fff;border:1px solid #dfe1e5;border-radius:16px;padding:4px 10px;font-size:0.64rem;color:#202124;box-shadow:0 1px 3px rgba(32,33,36,0.12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
-        ".gs-bd{padding:8px 11px;display:flex;flex-direction:column;gap:8px}"
+        ".gs-tabs{display:flex;gap:14px;padding:2px 12px 0 66px;border-bottom:1px solid #ebebeb;font-size:0.57rem;color:#5f6368}"
+        ".gs-tabs .on{color:#1a73e8;border-bottom:2px solid #1a73e8;padding-bottom:4px;font-weight:600}"
+        ".gs-st{font-size:0.54rem;color:#70757a;padding:4px 12px 0}"
+        ".gs-bd{padding:6px 11px 9px;display:flex;flex-direction:column;gap:8px}"
         ".gs-dic{border:1px solid #dadce0;border-radius:8px;padding:7px 9px;background:#fff}"
         ".gs-wd{font-size:0.94rem;font-weight:700;color:#202124}"
         ".gs-ph{color:#5f6368;font-size:0.58rem;margin-bottom:3px}"
         ".gs-df{font-size:0.61rem;color:#3c4043;line-height:1.36}"
         ".gs-res{display:flex;flex-direction:column;gap:7px}"
         ".gs-r{display:flex;flex-direction:column;gap:1px}"
-        ".gs-ru{font-size:0.54rem;color:#4d5156}"
+        ".gs-ru{font-size:0.54rem;color:#4d5156;display:flex;align-items:center;gap:5px}"
+        ".gs-fv{width:12px;height:12px;border-radius:50%;background:#f1f3f4;border:1px solid #dadce0;display:inline-flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:0.52rem;font-weight:700;color:#202124}"
         ".gs-rt{font-size:0.68rem;color:#1a0dab;font-weight:500}"
         ".gs-rs{font-size:0.58rem;color:#4d5156;line-height:1.32}";
 
@@ -1419,9 +1717,7 @@ static void render_search_window(int fd, mv_t *m, bool include_geom) {
     jb_str(&j, word);
     jb_raw(&j, ",\" - Google Search\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-cap\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"gs-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gs-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"gs-cb\"},\"c\":[\"x\"]}"
+               WIN_CAP_MIN("gs-cb") "," WIN_CAP_MAX("gs-cb") "," WIN_CAP_CLS("gs-cb")
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-top\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-g\"},\"c\":["
@@ -1433,7 +1729,13 @@ static void render_search_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"span\",\"p\":{\"style\":{\"color\":\"#ea4335\"}},\"c\":[\"e\"]}"
                "]},{\"t\":\"div\",\"p\":{\"className\":\"gs-q\"},\"c\":[");
     jb_str(&j, cur->line);
-    jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"gs-bd\"},\"c\":["
+    jb_raw(&j, "]}]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-tabs\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"on\"},\"c\":[\"All\"]},"
+               "{\"t\":\"span\",\"c\":[\"Images\"]},{\"t\":\"span\",\"c\":[\"Videos\"]},{\"t\":\"span\",\"c\":[\"News\"]}"
+               "]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-st\"},\"c\":[\"About 42,800,000 results (0.31 seconds)\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-bd\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-dic\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-wd\"},\"c\":[");
     jb_str(&j, word);
@@ -1443,12 +1745,12 @@ static void render_search_window(int fd, mv_t *m, bool include_geom) {
     jb_str(&j, defn);
     jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"gs-res\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-r\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ru\"},\"c\":[\"en.wiktionary.org > wiki > savoir\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ru\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"gs-fv\"},\"c\":[\"W\"]},\"en.wiktionary.org > wiki > savoir\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-rt\"},\"c\":[\"savoir - Wiktionary, the free dictionary\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-rs\"},\"c\":[\"French verb. il sait (third-person singular present): he knows, it knows.\"]}"
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-r\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ru\"},\"c\":[\"en.wikipedia.org > wiki > Ordinateur\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ru\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"gs-fv\"},\"c\":[\"W\"]},\"en.wikipedia.org > wiki > Ordinateur\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-rt\"},\"c\":[\"Ordinateur - Wikipedia\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"gs-rs\"},\"c\":[\"Car personne d'autre ne me connait par coeur.\"]}"
                "]}"
@@ -1478,11 +1780,11 @@ static void render_note_window(int fd, mv_t *m, bool include_geom) {
     snprintf(doc + dlen, sizeof(doc) - dlen, "%s", typed);
 
     static const char *CSS =
-        ".np-w{background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.63rem;border:1px solid #8c8c8c;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".np-w{background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.63rem;border:1px solid #767676;box-shadow:0 14px 36px rgba(0,0,0,0.54),0 0 0 1px rgba(0,0,0,0.2);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".np-tb{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;font-size:0.63rem}"
         ".np-tl{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}"
         ".np-cap{display:flex;height:100%}"
-        ".np-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.66rem}"
+        ".np-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222}"
         ".np-cb.x:hover{background:#e81123;color:#fff}"
         ".np-mn{display:flex;gap:12px;padding:2px 8px 3px;background:#fff;border-bottom:1px solid #ececec;font-size:0.6rem;color:#111}"
         ".np-bd{display:flex;height:132px;background:#fff}"
@@ -1510,9 +1812,7 @@ static void render_note_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"rect\",\"p\":{\"x\":4,\"y\":10.5,\"width\":5,\"height\":1.2,\"fill\":\"#fff\"}}"
                "]},\"*coeur.txt - Notepad\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"np-cap\"},\"c\":["
-               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb\"},\"c\":[\"-\"]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb x\"},\"c\":[\"x\"]}"
+               WIN_CAP_MIN("np-cb") "," WIN_CAP_MAX("np-cb") "," WIN_CAP_CLS("np-cb")
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"np-mn\"},\"c\":["
                "{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Edit\"]},{\"t\":\"span\",\"c\":[\"Format\"]},{\"t\":\"span\",\"c\":[\"View\"]},{\"t\":\"span\",\"c\":[\"Help\"]}"
@@ -1556,11 +1856,11 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
     }
 
     static const char *CSS =
-        ".sq-r{background:#f0f0f0;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.62rem;border:1px solid #8c8c8c;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".sq-r{background:#f0f0f0;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.62rem;border:1px solid #767676;box-shadow:0 14px 36px rgba(0,0,0,0.54),0 0 0 1px rgba(0,0,0,0.2);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".sq-wbar{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;border-bottom:1px solid #e0e0e0;font-size:0.63rem}"
         ".sq-wl{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}"
         ".sq-cap{display:flex;height:100%}"
-        ".sq-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.66rem}"
+        ".sq-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222}"
         ".sq-cb.x:hover{background:#e81123;color:#fff}"
         ".sq-tb{display:flex;align-items:center;gap:8px;padding:3px 6px;background:#f0f0f0;border-bottom:1px solid #d4d4d4;white-space:nowrap;overflow:hidden}"
         ".sq-av{background:#e6e6e6;border:1px solid #adadad;padding:1px 7px;color:#111;font-weight:600;font-size:0.6rem;display:inline-flex;align-items:center;gap:4px}"
@@ -1606,9 +1906,7 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"path\",\"p\":{\"d\":\"M2 10 L7 3 L10 7 L14 4 L11 12 L6 10 L3 13 Z\",\"fill\":\"#2a62d8\"}}"
                   "]},\"SoulseekQt build 2024.2.1 [kitty]\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-cap\"},\"c\":["
-                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb\"},\"c\":[\"-\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb x\"},\"c\":[\"x\"]}"
+                  WIN_CAP_MIN("sq-cb") "," WIN_CAP_MAX("sq-cb") "," WIN_CAP_CLS("sq-cb")
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tb\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-av\"},\"c\":["
@@ -1709,13 +2007,13 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
     fmt_mmss(m->cur_ms, cur_ts, sizeof(cur_ts));
 
     static const char *CSS =
-        ".gm-r{background:#ffffff;color:#202124;font-family:Arial,Roboto,-apple-system,sans-serif;font-size:0.64rem;border:1px solid #888;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".gm-r{background:#ffffff;color:#202124;font-family:Arial,Roboto,-apple-system,sans-serif;font-size:0.64rem;border:1px solid #767676;box-shadow:0 14px 36px rgba(0,0,0,0.54),0 0 0 1px rgba(0,0,0,0.2);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".gm-tabs{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 0 0 6px;background:#dee1e6}"
         ".gm-tl{display:flex;align-items:flex-end;gap:2px;min-width:0;overflow:hidden}"
         ".gm-tab{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;background:#cfd4dc;color:#4a4e54;border-radius:7px 7px 0 0;font-size:0.59rem;max-width:196px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
         ".gm-tab.on{background:#ffffff;color:#202124;font-weight:600}"
         ".gm-cap{display:flex;align-self:stretch;margin-top:-4px}"
-        ".gm-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#3c4043;font-size:0.65rem}"
+        ".gm-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#3c4043}"
         ".gm-cb.x:hover{background:#e81123;color:#fff}"
         ".gm-nav{display:flex;align-items:center;gap:6px;padding:4px 8px;background:#ffffff;border-bottom:1px solid #dadce0}"
         ".gm-ic{display:inline-flex;align-items:center;gap:6px;color:#5f6368}"
@@ -1731,10 +2029,10 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
         ".gm-mi.on{background:#d3e3fd;color:#041e49;font-weight:700}"
         ".gm-main{display:flex;flex-direction:column;justify-content:space-between;background:#ffffff;min-width:0}"
         ".gm-list{display:flex;flex-direction:column;min-width:0}"
-        ".gm-row{display:grid;grid-template-columns:22px 72px minmax(0,1fr) 34px;gap:5px;align-items:center;padding:4px 8px;border-bottom:1px solid #eceff1;font-size:0.61rem}"
+        ".gm-row{display:grid;grid-template-columns:28px 72px minmax(0,1fr) 34px;gap:5px;align-items:center;padding:4px 8px;border-bottom:1px solid #eceff1;font-size:0.61rem}"
         ".gm-row.un{background:#f2f6fc;font-weight:700}"
         ".gm-row.hi{background:#fce8ee;font-weight:700;border-left:2px solid #d93025}"
-        ".gm-chk{color:#9aa0a6;font-size:0.58rem}"
+        ".gm-chk{display:inline-flex;align-items:center;gap:4px;color:#9aa0a6}"
         ".gm-fr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
         ".gm-sbj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
         ".gm-tm{color:#5f6368;font-size:0.57rem;text-align:right;font-variant-numeric:tabular-nums}"
@@ -1768,9 +2066,7 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab\"},\"c\":[\"+\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-cap\"},\"c\":["
-                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb\"},\"c\":[\"-\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb x\"},\"c\":[\"x\"]}"
+                  WIN_CAP_MIN("gm-cb") "," WIN_CAP_MAX("gm-cb") "," WIN_CAP_CLS("gm-cb")
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-nav\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-ic\"},\"c\":["
@@ -1813,7 +2109,10 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
         const char *sender = from_ordi ? "ordinateur" : (strcmp(ln->nick, "kitty") == 0 ? "me, ordinateur" : "system");
         if (shown > 0) jb_raw(&j, ",");
         jb_printf(&j, "{\"t\":\"div\",\"p\":{\"className\":\"%s\"},\"c\":["
-                      "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":[\"[] *\"]},"
+                      "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":["
+                      "{\"t\":\"svg\",\"p\":{\"width\":10,\"height\":10,\"viewBox\":\"0 0 12 12\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":9,\"height\":9,\"rx\":1.2,\"fill\":\"none\",\"stroke\":\"#9aa0a6\",\"stroke-width\":1.2}}]},"
+                      "{\"t\":\"svg\",\"p\":{\"width\":10,\"height\":10,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"polygon\",\"p\":{\"points\":\"8,1.5 10,6 14.5,6.4 11,9.5 12,14 8,11.6 4,14 5,9.5 1.5,6.4 6,6\",\"fill\":\"none\",\"stroke\":\"#9aa0a6\",\"stroke-width\":1.3}}]}"
+                      "]},"
                       "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[", cls);
         jb_str(&j, sender);
         jb_raw(&j, "]},{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[");
@@ -1825,7 +2124,9 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
     }
     if (shown == 0) {
         jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"gm-row hi\"},\"c\":["
-                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":[\"[] *\"]},"
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":["
+                   "{\"t\":\"svg\",\"p\":{\"width\":10,\"height\":10,\"viewBox\":\"0 0 12 12\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":9,\"height\":9,\"rx\":1.2,\"fill\":\"none\",\"stroke\":\"#9aa0a6\",\"stroke-width\":1.2}}]}"
+                   "]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"ordinateur\"]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"fuck mon ordinateur\"]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:00\"]}]}");
@@ -1862,11 +2163,11 @@ static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
     const char *f1 = WCRY_FILES[(m->wcry_file_idx + 1) % NUM_WCRY_FILES];
 
     static const char *CSS =
-        ".wc-w{background:#8b0c0c;color:#fff;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.66rem;border:1px solid #444;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".wc-w{background:#8b0c0c;color:#fff;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.66rem;border:1px solid #444;box-shadow:0 14px 36px rgba(0,0,0,0.58),0 0 0 1px rgba(0,0,0,0.25);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".wc-tb{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;border-bottom:1px solid #c8c8c8;font-size:0.64rem}"
         ".wc-tl{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}"
         ".wc-cap{display:flex;height:100%}"
-        ".wc-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.68rem}"
+        ".wc-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222}"
         ".wc-cb.x:hover{background:#e81123;color:#fff}"
         ".wc-in{display:grid;grid-template-columns:138px minmax(0,1fr);gap:8px;padding:8px}"
         ".wc-l{display:flex;flex-direction:column;gap:7px;align-items:center}"
@@ -1912,9 +2213,7 @@ static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"path\",\"p\":{\"d\":\"M5 7V5a3 3 0 0 1 6 0v2\",\"fill\":\"none\",\"stroke\":\"#b81414\",\"stroke-width\":2}}"
                   "]},\"Wana Decrypt0r 2.0\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-cap\"},\"c\":["
-                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb\"},\"c\":[\"-\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb x\"},\"c\":[\"x\"]}"
+                  WIN_CAP_MIN("wc-cb") "," WIN_CAP_MAX("wc-cb") "," WIN_CAP_CLS("wc-cb")
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-in\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-l\"},\"c\":["
@@ -1987,14 +2286,15 @@ static void render_dmesg_window(int fd, mv_t *m, bool include_geom) {
     int total_ev = 1380 + m->dmesg_script_idx;
 
     static const char *CSS =
-        ".ev-w{background:#f0f0f0;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.6rem;border:1px solid #8c8c8c;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".ev-w{background:#f0f0f0;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.6rem;border:1px solid #767676;box-shadow:0 16px 42px rgba(0,0,0,0.6),0 0 0 1px rgba(0,0,0,0.22);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
         ".ev-tb{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;font-size:0.62rem;border-bottom:1px solid #e4e4e4}"
         ".ev-tl{display:flex;align-items:center;gap:6px}"
         ".ev-cap{display:flex;height:100%}"
-        ".ev-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.65rem}"
+        ".ev-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222}"
         ".ev-cb.x:hover{background:#e81123;color:#fff}"
         ".ev-mn{display:flex;gap:12px;padding:2px 8px 3px;background:#f5f6f7;border-bottom:1px solid #d4d4d4;font-size:0.58rem;color:#111}"
-        ".ev-bd{display:grid;grid-template-columns:132px minmax(0,1fr);height:352px;background:#fff}"
+        ".ev-bar{display:flex;align-items:center;gap:10px;padding:3px 8px;background:#f5f6f7;border-bottom:1px solid #d0d0d0;color:#444;font-size:0.54rem}"
+        ".ev-bd{display:grid;grid-template-columns:136px minmax(0,1fr);height:352px;background:#fff}"
         ".ev-tr{background:#fff;border-right:1px solid #d0d0d0;padding:6px 4px;display:flex;flex-direction:column;gap:2px;font-size:0.58rem;color:#111}"
         ".ev-ti{padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
         ".ev-ti.in1{padding-left:14px}"
@@ -2005,7 +2305,7 @@ static void render_dmesg_window(int fd, mv_t *m, bool include_geom) {
         ".ev-sh b{font-size:0.68rem;color:#111}"
         ".ev-sh span{font-size:0.55rem;color:#555}"
         ".ev-tbl{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;border-bottom:3px solid #e4e4e4}"
-        ".ev-hd,.ev-row{display:grid;grid-template-columns:78px 116px 136px 52px minmax(0,1fr);gap:5px;align-items:center;padding:2px 6px;font-size:0.57rem;white-space:nowrap}"
+        ".ev-hd,.ev-row{display:grid;grid-template-columns:72px 108px 124px 48px minmax(0,1fr);gap:5px;align-items:center;padding:2px 6px;font-size:0.57rem;white-space:nowrap}"
         ".ev-hd{background:#f4f4f4;border-bottom:1px solid #d0d0d0;color:#222}"
         ".ev-hd span{border-right:1px solid #dcdcdc;padding-right:4px;overflow:hidden;text-overflow:ellipsis}"
         ".ev-hd span:last-child{border-right:none}"
@@ -2040,12 +2340,16 @@ static void render_dmesg_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"rect\",\"p\":{\"x\":3.5,\"y\":10.5,\"width\":6,\"height\":1.4,\"fill\":\"#ffd43b\"}}"
                   "]},\"Event Viewer\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"ev-cap\"},\"c\":["
-                  "{\"t\":\"span\",\"p\":{\"className\":\"ev-cb\"},\"c\":[\"-\"]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"ev-cb\"},\"c\":[{\"t\":\"svg\",\"p\":{\"width\":9,\"height\":9,\"viewBox\":\"0 0 10 10\"},\"c\":[{\"t\":\"rect\",\"p\":{\"x\":1.5,\"y\":1.5,\"width\":7,\"height\":7,\"fill\":\"none\",\"stroke\":\"currentColor\",\"stroke-width\":1.2}}]}]},"
-                  "{\"t\":\"span\",\"p\":{\"className\":\"ev-cb x\"},\"c\":[\"x\"]}"
+                  WIN_CAP_MIN("ev-cb") "," WIN_CAP_MAX("ev-cb") "," WIN_CAP_CLS("ev-cb")
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"ev-mn\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Action\"]},{\"t\":\"span\",\"c\":[\"View\"]},{\"t\":\"span\",\"c\":[\"Help\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"ev-bar\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M12 8H4M8 4L4 8l4 4\",\"fill\":\"none\",\"stroke\":\"#444\",\"stroke-width\":1.7}}]},"
+                  "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M4 8h8M8 4l4 4-4 4\",\"fill\":\"none\",\"stroke\":\"#aaa\",\"stroke-width\":1.7}}]},"
+                  "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M13 8a5 5 0 1 1-1.5-3.5M13 2v3.5h-3.5\",\"fill\":\"none\",\"stroke\":\"#0078d7\",\"stroke-width\":1.7}}]},"
+                  "{\"t\":\"span\",\"c\":[\"Filter Current Log\"]},{\"t\":\"span\",\"c\":[\"|\"]},{\"t\":\"span\",\"c\":[\"Save All Events As...\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"ev-bd\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"ev-tr\"},\"c\":["
@@ -2162,18 +2466,29 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
 
     static const float POS_X[8] = { 0.06f, 0.56f, 0.28f, 0.64f, 0.10f, 0.44f, 0.20f, 0.50f };
     static const float POS_Y[8] = { 0.08f, 0.10f, 0.36f, 0.46f, 0.54f, 0.18f, 0.24f, 0.56f };
+    static const float MARGIN_X[8] = { 0.015f, 0.76f, 0.025f, 0.74f, 0.018f, 0.75f, 0.03f, 0.73f };
+    static const float MARGIN_Y[8] = { 0.06f,  0.07f, 0.25f,  0.26f, 0.44f,  0.45f, 0.15f, 0.36f };
 
-    int w = (kind == 0) ? 400 : (kind == 2 ? 396 : (kind == 1 ? 290 : (kind == 3 ? 336 : (kind == 5 ? 344 : 308))));
-    int jitter_x = ((idx * 53) % 64) - 32;
-    int jitter_y = ((idx * 37) % 44) - 22;
-    int x = clamp_int((int)(POS_X[slot] * (float)m->vp_w) + jitter_x, 12, clamp_int(m->vp_w - w - 14, 14, 1500));
-    int y = clamp_int((int)(POS_Y[slot] * (float)m->vp_h) + jitter_y, 14, clamp_int(m->vp_h - 190, 40, 820));
+    int w = (kind == 0) ? 400 : (kind == 2 ? 396 : (kind == 1 ? 290 : (kind == 3 ? 336 : (kind == 5 ? 344 : 316))));
+    int x, y;
+    if (m->act == 8) {
+        /* Act 8 Accelerando: keep Red-X dialogs strictly on the outer left/right flanks so Event Viewer stays 100% readable! */
+        int jx = ((idx * 29) % 24) - 12;
+        int jy = ((idx * 23) % 24) - 12;
+        x = clamp_int((int)(MARGIN_X[slot] * (float)m->vp_w) + jx, 12, clamp_int(m->vp_w - w - 12, 14, 1500));
+        y = clamp_int((int)(MARGIN_Y[slot] * (float)m->vp_h) + jy, 14, clamp_int(m->vp_h - 190, 40, 820));
+    } else {
+        int jitter_x = ((idx * 53) % 64) - 32;
+        int jitter_y = ((idx * 37) % 44) - 22;
+        x = clamp_int((int)(POS_X[slot] * (float)m->vp_w) + jitter_x, 12, clamp_int(m->vp_w - w - 14, 14, 1500));
+        y = clamp_int((int)(POS_Y[slot] * (float)m->vp_h) + jitter_y, 14, clamp_int(m->vp_h - 190, 40, 820));
+    }
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
 
     if (kind == 0) {
-        /* Authentic Cropped Dictionary / Editorial Cutout (zero fake browser chrome, exact matched definition!) */
+        /* Authentic Cropped Dictionary / Editorial Cutout (hard-cut mount, zero jelly bounce!) */
         const slam_card_t *sc = find_slam_card(override_word, idx);
         const char *big = override_word ? override_word : sc->big;
         bool dark = ((idx & 1) == 1);
@@ -2182,8 +2497,7 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
         const char *bd = dark ? "#2e313d" : "#111111";
 
         static const char *CSS =
-            "@keyframes fmoSl{0%{transform:scale(1.12);opacity:0.3}100%{transform:scale(1);opacity:1}}"
-            ".cs-w{border:1px solid;font-family:Georgia,'Times New Roman',serif;padding:14px 18px 12px;display:flex;flex-direction:column;gap:5px;user-select:none;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.55);animation:fmoSl 0.11s ease-out}"
+            ".cs-w{border:1px solid;font-family:Georgia,'Times New Roman',serif;padding:14px 18px 12px;display:flex;flex-direction:column;gap:5px;user-select:none;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,0.58)}"
             ".cs-big{font-size:clamp(1.75rem,3.3vw,2.65rem);font-weight:700;line-height:0.96;letter-spacing:-0.03em}"
             ".cs-hr{height:1px;background:currentColor;opacity:0.22;margin:2px 0}"
             ".cs-sub{font-family:Arial,sans-serif;font-size:0.61rem;opacity:0.74;display:flex;justify-content:space-between;gap:8px}";
@@ -2319,7 +2633,7 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
         const char *txt   = ERR_TEXTS[idx % 8];
 
         static const char *CSS =
-            ".we-w{background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.68rem;border:1px solid #777;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+            ".we-w{background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.68rem;border:1px solid #767676;box-shadow:0 14px 36px rgba(0,0,0,0.56),0 0 0 1px rgba(0,0,0,0.2);display:flex;flex-direction:column;user-select:none;overflow:hidden}"
             ".we-tb{background:#fff;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:8px;font-size:0.64rem;color:#111}"
             ".we-x{width:28px;height:100%;display:flex;align-items:center;justify-content:center;color:#333}"
             ".we-bd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff}"
@@ -2334,7 +2648,7 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
         jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"we-w\"},\"c\":["
                    "{\"t\":\"div\",\"p\":{\"className\":\"we-tb os-drag\"},\"c\":[");
         jb_str(&j, title);
-        jb_raw(&j, ",{\"t\":\"span\",\"p\":{\"className\":\"we-x\"},\"c\":[\"x\"]}]},"
+        jb_raw(&j, "," WIN_CAP_CLS("we-x") "]},"
                    "{\"t\":\"div\",\"p\":{\"className\":\"we-bd\"},\"c\":["
                    "{\"t\":\"svg\",\"p\":{\"width\":28,\"height\":28,\"viewBox\":\"0 0 28 28\"},\"c\":["
                    "{\"t\":\"circle\",\"p\":{\"cx\":14,\"cy\":14,\"r\":12,\"fill\":\"#e81123\"}},"
@@ -2348,41 +2662,22 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
 
     send_jb(fd, &j);
     m->col_mask |= (1 << slot);
-    if (m->act == 1 || m->act == 2) {
-        m->col_clear_ms = m->cur_ms + 2200;
+    if (m->act == 1 || m->act == 2 || m->act == 6 || m->act == 12) {
+        m->col_clear_ms = m->cur_ms + 2000;
     }
 }
 
 /* ==================== Beat-Synced Tiling-WM & Directed Choreography Engine ==================== */
 
 static void step_motion(int fd, mv_t *m, float dt) {
-    if (m->act == 0 || m->act == 9 || m->act == 11 || m->act == 13 || m->act == 14) return;
-
-    float k = m->kick_env;
-    m->kick_env *= powf(0.72f, dt);
-
-    /* Crisp bar-downbeat invert pulse on Act 10 (75ms once per 4 beats) or subtle kick scale on Act 4/8 */
+    (void)dt;
     uint64_t now = mono_ms();
     if (m->invert_on && now >= m->invert_until_ms) {
         m->invert_on = false;
-        m->last_stage_scale = 1.0f;
         send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"reset\":true}\n");
-    } else if (!m->invert_on) {
-        float cs = 1.0f;
-        if (m->act == 4) cs = 1.0f + k * 0.020f;
-        else if (m->act == 3 || m->act == 8) cs = 1.0f + k * 0.014f;
-        if (cs < 1.002f) cs = 1.0f;
-        if (fabsf(cs - m->last_stage_scale) > 0.002f) {
-            m->last_stage_scale = cs;
-            if (cs == 1.0f) {
-                send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"reset\":true}\n");
-            } else {
-                char sfx[128];
-                snprintf(sfx, sizeof(sfx), "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":%.3f,\"invert\":0}\n", cs);
-                send_str(fd, sfx);
-            }
-        }
     }
+
+    if (m->act == 0 || m->act == 9 || m->act == 11 || m->act == 13 || m->act == 14) return;
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
@@ -2402,8 +2697,8 @@ static void step_motion(int fd, mv_t *m, float dt) {
         if (i == BODY_DMESG   && !m->dmesg_open) continue;
 
         body_t *b = &m->bodies[i];
-        float min_x = 12.0f;
-        float max_x = (float)m->vp_w - b->w - 12.0f;
+        float min_x = 14.0f;
+        float max_x = (float)m->vp_w - b->w - 14.0f;
         if (max_x < min_x + 20.0f) max_x = min_x + 20.0f;
         float min_y = 14.0f;
         float max_y = (float)m->vp_h - b->h - 94.0f;
@@ -2413,164 +2708,145 @@ static void step_motion(int fd, mv_t *m, float dt) {
 
         float tx = b->base_x;
         float ty = b->base_y;
-        float tscale = 1.0f + k * 0.028f;
         float op = 1.0f;
-        bool hard_snap = false;
 
         if (m->act == 5) {
-            /* ACT 5: PERCUSSIVE TILING-WM BEAT SNAP-CUTS (8 razor-sharp layouts locked to 138 BPM!) */
-            hard_snap = true;
+            /* ACT 5: PERCUSSIVE TILING-WM BEAT SNAP-CUTS (razor-sharp 1.000 scale, zero jelly pulsing!) */
             int pat = beat & 7;
             float gap = 14.0f;
             float span_x = max_x - min_x;
             float span_y = max_y - min_y;
-            tscale = 1.0f + k * 0.022f;
 
             if (pat == 0) {
-                /* 2x2 Corners + Wana Decrypt0r Dead Center */
                 if (i == BODY_DISCORD)      { tx = min_x; ty = min_y; }
                 else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; }
                 else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; }
                 else if (i == BODY_WIKI)    { tx = max_x; ty = max_y; }
-                else if (i == BODY_WCRY)    { tx = cx;    ty = cy; tscale = 1.05f + k * 0.03f; }
+                else if (i == BODY_WCRY)    { tx = cx;    ty = cy; }
             } else if (pat == 1) {
-                /* Master Left (SoulseekQt) + Tight Right Stack */
-                if (i == BODY_SLSK)         { tx = min_x + gap; ty = cy; tscale = 1.06f + k * 0.025f; }
+                if (i == BODY_SLSK)         { tx = min_x + gap; ty = cy; }
                 else if (i == BODY_DISCORD) { tx = max_x; ty = min_y; }
                 else if (i == BODY_WIKI)    { tx = max_x - 40.0f; ty = cy; }
                 else if (i == BODY_NOTE)    { tx = max_x; ty = max_y; }
                 else if (i == BODY_WCRY)    { tx = cx;    ty = min_y; }
             } else if (pat == 2) {
-                /* Master Right (Wana Decrypt0r) + Tight Left Stack */
-                if (i == BODY_WCRY)         { tx = max_x - gap; ty = cy; tscale = 1.06f + k * 0.025f; }
+                if (i == BODY_WCRY)         { tx = max_x - gap; ty = cy; }
                 else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; }
                 else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; }
                 else if (i == BODY_WIKI)    { tx = cx;    ty = max_y; }
                 else if (i == BODY_SLSK)    { tx = cx - 40.0f; ty = min_y; }
             } else if (pat == 3) {
-                /* Crisp Diagonal Step Cascade (TL -> BR) */
                 int idx5 = (i == BODY_DISCORD) ? 0 : (i == BODY_WIKI ? 1 : (i == BODY_WCRY ? 2 : (i == BODY_SLSK ? 3 : 4)));
                 tx = min_x + span_x * ((float)idx5 * 0.25f);
                 ty = min_y + span_y * ((float)idx5 * 0.25f);
             } else if (pat == 4) {
-                /* Top Cinema Strip + Bottom Symmetrical Split */
                 if (i == BODY_WIKI)         { tx = min_x; ty = min_y; }
                 else if (i == BODY_DISCORD) { tx = cx;    ty = min_y; }
                 else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; }
                 else if (i == BODY_WCRY)    { tx = min_x + span_x * 0.16f; ty = max_y; }
                 else if (i == BODY_NOTE)    { tx = max_x - span_x * 0.16f; ty = max_y; }
             } else if (pat == 5) {
-                /* 1-Beat Solo Hero Cut: SoulseekQt dead-center! */
-                if (i == BODY_SLSK)         { tx = cx; ty = cy; tscale = 1.12f + k * 0.03f; op = 1.0f; }
-                else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; op = 0.15f; }
-                else if (i == BODY_WIKI)    { tx = max_x; ty = min_y; op = 0.15f; }
-                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; op = 0.15f; }
-                else if (i == BODY_WCRY)    { tx = max_x; ty = max_y; op = 0.15f; }
+                /* 1-Beat Solo Hero Cut: SoulseekQt dead-center (crisp 1.0x, others dimmed!) */
+                if (i == BODY_SLSK)         { tx = cx; ty = cy; op = 1.0f; }
+                else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; op = 0.14f; }
+                else if (i == BODY_WIKI)    { tx = max_x; ty = min_y; op = 0.14f; }
+                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; op = 0.14f; }
+                else if (i == BODY_WCRY)    { tx = max_x; ty = max_y; op = 0.14f; }
             } else if (pat == 6) {
-                /* Reverse Diagonal Step Cascade (TR -> BL) */
                 int idx5 = (i == BODY_SLSK) ? 0 : (i == BODY_WCRY ? 1 : (i == BODY_DISCORD ? 2 : (i == BODY_WIKI ? 3 : 4)));
                 tx = max_x - span_x * ((float)idx5 * 0.25f);
                 ty = min_y + span_y * ((float)idx5 * 0.25f);
             } else {
                 /* 1-Beat Solo Hero Cut #2: Wana Decrypt0r dead-center! */
-                if (i == BODY_WCRY)         { tx = cx; ty = cy; tscale = 1.12f + k * 0.03f; op = 1.0f; }
-                else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; op = 0.15f; }
-                else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; op = 0.15f; }
-                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; op = 0.15f; }
-                else if (i == BODY_WIKI)    { tx = max_x; ty = max_y; op = 0.15f; }
+                if (i == BODY_WCRY)         { tx = cx; ty = cy; op = 1.0f; }
+                else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; op = 0.14f; }
+                else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; op = 0.14f; }
+                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; op = 0.14f; }
+                else if (i == BODY_WIKI)    { tx = max_x; ty = max_y; op = 0.14f; }
             }
         } else if (m->act == 10) {
-            /* ACT 10: MAXIMUM-DENSITY HARD-CUT MONTAGE (all 5 real OS apps hard-snap every 2 beats under 8-slot collage!) */
-            hard_snap = true;
+            /* ACT 10: MAXIMUM-DENSITY HARD-CUT MONTAGE (crisp 1.000 scale, hard-snap every 2 beats!) */
             int pat = (beat / 2) & 3;
             float span_x = max_x - min_x;
             float span_y = max_y - min_y;
-            tscale = 1.0f + k * 0.032f;
 
             if (pat == 0) {
-                if (i == BODY_DISCORD)    { tx = min_x; ty = min_y; }
-                else if (i == BODY_GMAIL) { tx = max_x; ty = min_y; }
-                else if (i == BODY_SLSK)  { tx = min_x; ty = max_y; }
-                else if (i == BODY_WIKI)  { tx = max_x; ty = max_y; }
-                else if (i == BODY_WCRY)  { tx = cx;    ty = cy; tscale = 1.06f; }
+                if (i == BODY_DISCORD)      { tx = min_x; ty = min_y; }
+                else if (i == BODY_GMAIL)   { tx = max_x; ty = min_y; }
+                else if (i == BODY_SLSK)    { tx = min_x; ty = max_y; }
+                else if (i == BODY_WIKI)    { tx = max_x; ty = max_y; }
+                else if (i == BODY_WCRY)    { tx = cx;    ty = cy; }
             } else if (pat == 1) {
-                if (i == BODY_GMAIL)      { tx = min_x; ty = min_y; }
-                else if (i == BODY_WCRY)  { tx = max_x; ty = min_y; }
-                else if (i == BODY_WIKI)  { tx = min_x; ty = max_y; }
+                if (i == BODY_GMAIL)        { tx = min_x; ty = min_y; }
+                else if (i == BODY_WCRY)    { tx = max_x; ty = min_y; }
+                else if (i == BODY_WIKI)    { tx = min_x; ty = max_y; }
                 else if (i == BODY_DISCORD) { tx = max_x; ty = max_y; }
-                else if (i == BODY_SLSK)  { tx = cx;    ty = cy; tscale = 1.06f; }
+                else if (i == BODY_SLSK)    { tx = cx;    ty = cy; }
             } else if (pat == 2) {
-                if (i == BODY_SLSK)       { tx = min_x + span_x * 0.10f; ty = min_y; }
+                if (i == BODY_SLSK)         { tx = min_x + span_x * 0.10f; ty = min_y; }
                 else if (i == BODY_DISCORD) { tx = max_x - span_x * 0.08f; ty = min_y + span_y * 0.18f; }
-                else if (i == BODY_WCRY)  { tx = min_x; ty = max_y; }
-                else if (i == BODY_GMAIL) { tx = cx; ty = cy; tscale = 1.07f; }
-                else if (i == BODY_WIKI)  { tx = max_x; ty = max_y; }
+                else if (i == BODY_WCRY)    { tx = min_x; ty = max_y; }
+                else if (i == BODY_GMAIL)   { tx = cx; ty = cy; }
+                else if (i == BODY_WIKI)    { tx = max_x; ty = max_y; }
             } else {
-                if (i == BODY_WIKI)       { tx = min_x; ty = min_y; }
-                else if (i == BODY_SLSK)  { tx = max_x; ty = min_y; }
-                else if (i == BODY_GMAIL) { tx = min_x; ty = max_y; }
-                else if (i == BODY_WCRY)  { tx = max_x; ty = max_y; }
-                else if (i == BODY_DISCORD) { tx = cx;  ty = cy; tscale = 1.06f; }
+                if (i == BODY_WIKI)         { tx = min_x; ty = min_y; }
+                else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; }
+                else if (i == BODY_GMAIL)   { tx = min_x; ty = max_y; }
+                else if (i == BODY_WCRY)    { tx = max_x; ty = max_y; }
+                else if (i == BODY_DISCORD) { tx = cx;  ty = cy; }
             }
         } else if (m->act == 1 || m->act == 2 || m->act == 3) {
-            /* Balanced centered workstation cluster (zero empty center void on 1080p/1440p!) */
+            /* Pixel-locked centered workstation cluster (zero pulsing, zero bounce!) */
             float cl_w = clamp_f((float)m->vp_w - 64.0f, 960.0f, 1260.0f);
             float cx0  = clamp_f(((float)m->vp_w - cl_w) * 0.5f, 20.0f, max_x);
             float top0 = clamp_f(((float)m->vp_h - 620.0f) * 0.36f, 22.0f, 140.0f);
-            if (i == BODY_DISCORD) { tx = cx0; ty = top0 - k * 5.0f; }
-            else if (i == BODY_NOTE) { tx = cx0 + 44.0f; ty = clamp_f(top0 + 308.0f, 280.0f, max_y) + k * 4.0f; }
-            else if (i == BODY_WIKI) { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 480.0f, max_x); ty = top0 + 18.0f + k * 5.0f; }
-            else if (i == BODY_SEARCH) { tx = clamp_f(cx0 + cl_w - b->w - 42.0f, cx0 + 320.0f, max_x); ty = clamp_f(top0 + 292.0f, 220.0f, max_y) - k * 6.0f; }
+            if (i == BODY_DISCORD)      { tx = cx0; ty = top0; }
+            else if (i == BODY_NOTE)    { tx = cx0 + 44.0f; ty = clamp_f(top0 + 308.0f, 280.0f, max_y); }
+            else if (i == BODY_WIKI)    { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 480.0f, max_x); ty = top0 + 18.0f; }
+            else if (i == BODY_SEARCH)  { tx = clamp_f(cx0 + cl_w - b->w - 42.0f, cx0 + 320.0f, max_x); ty = clamp_f(top0 + 292.0f, 220.0f, max_y); }
         } else if (m->act == 4) {
-            /* Chorus 1: Wana Decrypt0r + Discord + Wikipedia framing the 8-slot collage storm! */
-            if (i == BODY_WCRY) { tx = cx; ty = clamp_f(cy - 12.0f, 20.0f, max_y) - k * 8.0f; }
+            /* Chorus 1: Wana Decrypt0r + Discord + Wikipedia framing the 8-slot collage storm */
+            if (i == BODY_WCRY)         { tx = cx; ty = clamp_f(cy - 12.0f, 20.0f, max_y); }
             else if (i == BODY_DISCORD) { tx = 18.0f; ty = 32.0f; }
-            else if (i == BODY_WIKI) { tx = max_x; ty = clamp_f(max_y - 16.0f, 40.0f, max_y); }
+            else if (i == BODY_WIKI)    { tx = max_x; ty = clamp_f(max_y - 16.0f, 40.0f, max_y); }
         } else if (m->act == 6) {
-            /* Verse 2: SoulseekQt left + Chrome Gmail right (clean two-app focus!) */
+            /* Verse 2: crisp side-by-side SoulseekQt + Chrome Gmail (instant lock!) */
             float total_w = m->bodies[BODY_SLSK].w + 26.0f + m->bodies[BODY_GMAIL].w;
             float left0 = clamp_f(((float)m->vp_w - total_w) * 0.5f, 16.0f, max_x);
             float mid_y = ((float)m->vp_h - 90.0f) * 0.5f;
-            if (i == BODY_SLSK) { tx = left0; ty = mid_y - b->h * 0.5f - k * 5.0f; }
-            else if (i == BODY_GMAIL) { tx = left0 + m->bodies[BODY_SLSK].w + 26.0f; ty = mid_y - b->h * 0.5f + k * 5.0f; }
-            else if (i == BODY_SEARCH) { tx = cx; ty = 36.0f; }
+            if (i == BODY_SLSK)         { tx = left0; ty = mid_y - b->h * 0.5f; }
+            else if (i == BODY_GMAIL)   { tx = left0 + m->bodies[BODY_SLSK].w + 26.0f; ty = mid_y - b->h * 0.5f; }
+            else if (i == BODY_SEARCH)  { tx = cx; ty = 34.0f; }
         } else if (m->act == 7 || m->act == 8) {
-            /* Build / Accelerando: dmesg -w hero centered + Wana Decrypt0r bottom-right + Discord bottom-left */
-            if (i == BODY_DMESG) { tx = cx; ty = 28.0f - k * 4.0f; }
+            /* Build / Accelerando: Event Viewer hero dead-center top + Discord bottom-left + Wana bottom-right */
+            if (i == BODY_DMESG)        { tx = cx; ty = 22.0f; }
             else if (i == BODY_DISCORD) { tx = 18.0f; ty = max_y; }
-            else if (i == BODY_WCRY) { tx = max_x; ty = max_y; }
+            else if (i == BODY_WCRY)    { tx = max_x; ty = max_y; }
         } else if (m->act == 12) {
-            /* Final Groove: centered Discord + Chrome Gmail + SoulseekQt tucked below */
+            /* Final Groove: crisp Discord + Chrome Gmail + SoulseekQt tucked below */
             float cl_w = clamp_f((float)m->vp_w - 64.0f, 960.0f, 1240.0f);
             float cx0  = clamp_f(((float)m->vp_w - cl_w) * 0.5f, 20.0f, max_x);
-            if (i == BODY_DISCORD) { tx = cx0; ty = 34.0f - k * 4.0f; }
-            else if (i == BODY_GMAIL) { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 420.0f, max_x); ty = 34.0f + k * 4.0f; }
-            else if (i == BODY_SLSK) { tx = cx; ty = max_y; }
-            else if (i == BODY_SEARCH) { tx = cx; ty = 80.0f; }
+            if (i == BODY_DISCORD)      { tx = cx0; ty = 34.0f; }
+            else if (i == BODY_GMAIL)   { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 420.0f, max_x); ty = 34.0f; }
+            else if (i == BODY_SLSK)    { tx = cx; ty = max_y; }
+            else if (i == BODY_SEARCH)  { tx = cx; ty = 78.0f; }
         }
 
-        if (hard_snap) {
-            b->px = clamp_f(tx, min_x, max_x);
-            b->py = clamp_f(ty, min_y, max_y);
-            b->rot = 0.0f;
-            b->scale = tscale;
-        } else {
-            float lp = 1.0f - powf(0.78f, dt);
-            b->px += (clamp_f(tx, min_x, max_x) - b->px) * lp;
-            b->py += (clamp_f(ty, min_y, max_y) - b->py) * lp;
-            b->rot *= lp;
-            b->scale += (tscale - b->scale) * (1.0f - powf(0.72f, dt));
-        }
+        b->px = floorf(clamp_f(tx, min_x, max_x) + 0.5f);
+        b->py = floorf(clamp_f(ty, min_y, max_y) + 0.5f);
+        b->rot = 0.0f;
+        b->scale = 1.0f;
 
         float dx = b->px - b->base_x;
         float dy = b->py - b->base_y;
 
         if (!first) jb_raw(&j, ",");
         first = false;
-        jb_printf(&j, "{\"id\":\"%s\",\"dx\":%.1f,\"dy\":%.1f,\"rot\":%.2f,\"scale\":%.3f,\"opacity\":%.2f,\"glow\":\"\"}",
-                  BODY_IDS[i], dx, dy, b->rot, clamp_f(b->scale, 0.85f, 1.18f), op);
+        jb_printf(&j, "{\"id\":\"%s\",\"dx\":%.0f,\"dy\":%.0f,\"rot\":0,\"scale\":1,\"opacity\":%.2f,\"glow\":\"\"}",
+                  BODY_IDS[i], dx, dy, op);
     }
 
+    m->snap_next_motion = false;
     jb_raw(&j, "]}");
     send_jb(fd, &j);
 }
@@ -2580,15 +2856,17 @@ static void step_motion(int fd, mv_t *m, float dt) {
 static void apply_act(int fd, mv_t *m, int next_act) {
     int prev = m->act;
     m->act = next_act;
+    m->snap_next_motion = true;
 
     if (prev == 0  && next_act != 0  && m->strobe_open)  { unmount_id(fd, "fmo-strobe");  m->strobe_open = false; }
     if (prev == 9  && next_act != 9  && m->silence_open) { unmount_id(fd, "fmo-silence"); m->silence_open = false; }
     if (prev == 11 && next_act != 11 && m->hud_open)     { unmount_id(fd, "fmo-hud");     m->hud_open = false; }
     if (prev == 14 && next_act != 14 && m->xp_open)      { unmount_id(fd, "fmo-xp");      m->xp_open = false; }
 
-    /* Reset parent FX on every act cut */
+    /* Reset parent FX & hide desktop pets cleanly throughout the MV */
     m->invert_on = false;
     send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"reset\":true}\n");
+    send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":0}\n");
     m->last_stage_scale = 1.0f;
 
     /* Full-screen world-shift acts that clear ALL desktop clutter cleanly */
@@ -2596,21 +2874,23 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         clear_all_collages(fd, m);
         close_all_app_windows(fd, m);
         hide_builtin_desktop(fd);
-        send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":0}\n");
 
         if (next_act == 0) {
             set_computer_banner(fd, m, -1);
+            set_sfx_cue(fd, m, -1);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ffffff\",\"bg\":\"#000000\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"06\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"WARN\"}\n");
             show_strobe_warning(fd, m);
         } else if (next_act == 9) {
             set_computer_banner(fd, m, -1);
+            set_sfx_cue(fd, m, -1);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shader\",\"preset\":\"calm\",\"customFrag\":null,\"glitch\":0,\"panic\":false}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ffffff\",\"bg\":\"#000000\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"...\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"...\"}\n");
-            show_silence_overlay(fd, m);
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Windows Security\"}\n");
+            m->silence_stage = 0;
+            show_silence_overlay(fd, m, false);
         } else if (next_act == 11) {
             /* ACT 11 WORLD SHIFT: Luminous sky + razor-thin telemetry HUD! */
             push_shader(fd, SHADER_HUD_EUPHORIA, 0.08f, false);
@@ -2621,6 +2901,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         } else if (next_act == 13) {
             /* ACT 13: Raw 60fps B&W analog TV static snow! */
             set_computer_banner(fd, m, -1);
+            set_sfx_cue(fd, m, -1);
             push_shader(fd, SHADER_STATIC, 0.90f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ffffff\",\"bg\":\"#000000\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"NO SIGNAL\"}\n");
@@ -2628,6 +2909,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         } else {
             /* ACT 14: Pitch-black Windows XP Boot Screen Outro! */
             set_computer_banner(fd, m, -1);
+            set_sfx_cue(fd, m, -1);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shader\",\"preset\":\"calm\",\"customFrag\":null,\"glitch\":0,\"panic\":false}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#00a4ef\",\"bg\":\"#000000\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Ordinateur 06 Professional\"}\n");
@@ -2645,7 +2927,6 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#5bcefa\",\"bg\":\"#090b12\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"#ordinateur\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"138.0\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":2}\n");
             if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");   m->slsk_open = false; }
             if (m->gmail_open)  { unmount_id(fd, "fmo-gmail");  m->gmail_open = false; }
             if (m->wcry_open)   { unmount_id(fd, "fmo-wcry");   m->wcry_open = false; }
@@ -2662,7 +2943,6 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#090b12\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"mon ordinateur\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"par coeur\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":2}\n");
             if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
             if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
@@ -2675,19 +2955,17 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         case 3: /* Verse 1B: escalating desktop + collage stabs */
             push_shader(fd, SHADER_DESKTOP, 0.18f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#5bcefa\",\"bg\":\"#090a14\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":4}\n");
             if (!m->discord_open) { m->discord_open = true; render_discord_window(fd, m, true); }
             if (!m->note_open)    { m->note_open = true;    render_note_window(fd, m, true); }
             if (!m->wiki_open)    { m->wiki_open = true;    render_wiki_window(fd, m, true); }
             if (!m->search_open)  { m->search_open = true;  render_search_window(fd, m, true); }
             break;
 
-        case 4: /* CHORUS 1: 100x INFOHAZARD COLLAGE STORM + Wana Decrypt0r! */
+        case 4: /* CHORUS 1: COLLAGE STORM + Wana Decrypt0r! */
             push_shader(fd, SHADER_COLLAGE, 0.34f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ff2a6d\",\"bg\":\"#0c030a\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Wana Decrypt0r 2.0\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"COEUR\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":6}\n");
             if (m->note_open)   { unmount_id(fd, "fmo-note");   m->note_open = false; }
             if (m->search_open) { unmount_id(fd, "fmo-search"); m->search_open = false; }
             if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");   m->slsk_open = false; }
@@ -2696,18 +2974,16 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (!m->discord_open) { m->discord_open = true; render_discord_window(fd, m, true); }
             if (!m->wiki_open)    { m->wiki_open = true;    render_wiki_window(fd, m, true); }
             if (!m->wcry_open)    { m->wcry_open = true;    render_wcry_window(fd, m, true); }
-            /* Kick off immediate 3-card collage burst on Chorus 1 downbeat! */
             spawn_collage(fd, m, 0, 0, "MON ORDINATEUR");
             spawn_collage(fd, m, 1, 1, NULL);
             spawn_collage(fd, m, 2, 2, "fuck mon ordinateur");
             break;
 
-        case 5: /* POST-CHORUS 1: 60fps DVD Bounce (Discord + SoulseekQt + Wana + Wikipedia + Notepad) + collage stabs! */
+        case 5: /* POST-CHORUS 1: Tiling-WM Beat Snap-Cuts */
             clear_all_collages(fd, m);
             push_shader(fd, SHADER_COLLAGE, 0.32f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#05d9e8\",\"bg\":\"#050812\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"SoulseekQt\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":6}\n");
             if (m->search_open) { unmount_id(fd, "fmo-search"); m->search_open = false; }
             if (m->gmail_open)  { unmount_id(fd, "fmo-gmail");  m->gmail_open = false; }
             if (m->dmesg_open)  { unmount_id(fd, "fmo-dmesg");  m->dmesg_open = false; }
@@ -2724,7 +3000,6 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#5bcefa\",\"bg\":\"#080a12\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"SoulseekQt + Gmail\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"1411k\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":2}\n");
             if (m->discord_open) { unmount_id(fd, "fmo-discord"); m->discord_open = false; }
             if (m->note_open)    { unmount_id(fd, "fmo-note");    m->note_open = false; }
             if (m->wiki_open)    { unmount_id(fd, "fmo-wiki");    m->wiki_open = false; }
@@ -2735,13 +3010,12 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (!m->gmail_open)  { m->gmail_open = true; render_gmail_window(fd, m, true); }
             break;
 
-        case 7: /* Stutter Build: Windows Event Viewer hero + Wana + Discord */
+        case 7: /* Stutter Build: Windows Event Viewer hero (100% unobstructed!) + Wana + Discord */
             clear_all_collages(fd, m);
             push_shader(fd, SHADER_CASCADE, 0.28f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#0078d7\",\"bg\":\"#090b12\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Event Viewer\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"LOGS\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":4}\n");
             if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");   m->slsk_open = false; }
             if (m->gmail_open)  { unmount_id(fd, "fmo-gmail");  m->gmail_open = false; }
             if (m->wiki_open)   { unmount_id(fd, "fmo-wiki");   m->wiki_open = false; }
@@ -2760,7 +3034,8 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             }
             break;
 
-        case 8: /* Accelerando: Event Viewer Critical/Error storm + Win10 Red-X cascade! */
+        case 8: /* Accelerando: Event Viewer Critical/Error storm + side-margin Win10 Red-X cascade! */
+            clear_all_collages(fd, m);
             push_shader(fd, SHADER_CASCADE, 0.88f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#d93025\",\"bg\":\"#0f0206\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Critical Error\"}\n");
@@ -2774,12 +3049,11 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (!m->wcry_open) { m->wcry_open = true; render_wcry_window(fd, m, true); }
             break;
 
-        case 10: /* CHORUS 2 CLIMAX: 60fps DVD Bounce + MAXIMUM 8-SLOT INFOHAZARD COLLAGE STORM!! */
+        case 10: /* CHORUS 2 CLIMAX: Hard-Cut Montage + MAXIMUM 8-SLOT COLLAGE STORM!! */
             push_shader(fd, SHADER_COLLAGE, 0.44f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ff2a6d\",\"bg\":\"#0c020a\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"MON ORDINATEUR\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"<3\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":10}\n");
             if (m->dmesg_open)  { unmount_id(fd, "fmo-dmesg");  m->dmesg_open = false; }
             if (m->note_open)   { unmount_id(fd, "fmo-note");   m->note_open = false; }
             if (!m->discord_open) { m->discord_open = true; render_discord_window(fd, m, true); }
@@ -2799,7 +3073,6 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#090b12\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"Inbox (138)\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"par coeur\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":2}\n");
             if (m->wcry_open)   { unmount_id(fd, "fmo-wcry");   m->wcry_open = false; }
             if (m->dmesg_open)  { unmount_id(fd, "fmo-dmesg");  m->dmesg_open = false; }
             if (m->wiki_open)   { unmount_id(fd, "fmo-wiki");   m->wiki_open = false; }
@@ -2811,6 +3084,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             break;
     }
 
+    step_motion(fd, m, 1.0f);
     render_ctrl_bar(fd, m);
 }
 
@@ -2877,11 +3151,17 @@ static void step_timeline(int fd, mv_t *m) {
         m->search_until_ms = 0;
     }
 
-    /* Auto-dismiss temporary verse collage cards after 2.2s so they never linger over Discord/Wikipedia */
-    if (m->col_mask != 0 && (m->act == 1 || m->act == 2) &&
+    /* Auto-dismiss temporary verse collage cards after 2.0s in ALL calm/groove acts! */
+    if (m->col_mask != 0 && (m->act == 1 || m->act == 2 || m->act == 6 || m->act == 12) &&
         m->col_clear_ms > 0 && (m->cur_ms >= m->col_clear_ms || m->cur_ms < m->col_clear_ms - 5000)) {
         clear_all_collages(fd, m);
         m->col_clear_ms = 0;
+    }
+
+    /* Act 9 blackout screech chirp at 2:03.18 -> flip Windows Security prompt to ACCESS GRANTED flash! */
+    if (m->act == 9 && m->silence_open && m->silence_stage == 0 && m->cur_ms >= 123180) {
+        m->silence_stage = 1;
+        show_silence_overlay(fd, m, true);
     }
 
     /* All 9 vocal-synced "I LOVE MY COMPUTER" banners! */
@@ -2890,6 +3170,14 @@ static void step_timeline(int fd, mv_t *m) {
         : -1;
     if (want_banner != m->banner_idx) {
         set_computer_banner(fd, m, want_banner);
+    }
+
+    /* Frame-accurate SFX & vocal count-in cues (UN/DEUX/TROIS, censor bleeps, 4-hit "il sait" stabs, toasts, zaps!) */
+    int want_sfx = (m->act != 0 && m->act != 9 && m->act != 13 && m->act != 14 && want_banner < 0)
+        ? sfx_idx_for_ms(m->cur_ms)
+        : -1;
+    if (want_sfx != m->sfx_idx) {
+        set_sfx_cue(fd, m, want_sfx);
     }
 
     /* Smooth character-by-character live typing in Win10 Notepad & Chrome Gmail Compose! */
@@ -2946,15 +3234,12 @@ static void step_timeline(int fd, mv_t *m) {
             }
         }
 
-        /* Act 7 (Stutter Build): scrolling dmesg + occasional dark collage stab */
+        /* Act 7 (Stutter Build): unobstructed Windows Event Viewer log scroll + Wana Decrypt0r! */
         if (m->act == 7) {
             bool fire = (m->cur_ms < 92000) ? ((beat % 2) == 0) : true;
             if (fire && m->dmesg_open) {
                 dmesg_push_next(m);
                 render_dmesg_window(fd, m, false);
-            }
-            if ((beat % 4) == 0) {
-                spawn_collage(fd, m, (beat / 4) & 3, ((beat / 4) & 1) ? 4 : 0, NULL);
             }
             if (m->wcry_open && (beat % 2) == 0) {
                 m->wcry_count += 93;
@@ -2966,9 +3251,9 @@ static void step_timeline(int fd, mv_t *m) {
         /* Act 10 (Chorus 2 Climax): MAXIMUM HARD-CUT MONTAGE — 1-bar downbeat invert flash + dense collage! */
         if (m->act == 10) {
             if ((beat % 4) == 0) {
-                send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":1.015,\"invert\":1}\n");
+                send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":1,\"invert\":1}\n");
                 m->invert_on = true;
-                m->invert_until_ms = mono_ms() + 72;
+                m->invert_until_ms = mono_ms() + 68;
                 send_str(fd, (beat & 4)
                     ? "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ff2a6d\"}\n"
                     : "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#5bcefa\"}\n");
@@ -2999,14 +3284,15 @@ static void step_timeline(int fd, mv_t *m) {
                 dmesg_push_next(m);
                 render_dmesg_window(fd, m, false);
             }
-            spawn_collage(fd, m, hb & 7, (hb % 3 == 0) ? 0 : 4, NULL);
+            /* Side-margin Win10 Red-X dialogs ONLY so Event Viewer stays 100% readable! */
+            spawn_collage(fd, m, hb & 7, 4, NULL);
             if (m->wcry_open && (hb % 2) == 0) {
                 m->wcry_count += 181;
                 m->wcry_file_idx++;
                 render_wcry_window(fd, m, false);
             }
         } else if (m->act == 10) {
-            /* Half-beat rapid-fire 8-slot Infohazard collage montage! */
+            /* Half-beat rapid-fire 8-slot collage montage! */
             spawn_collage(fd, m, hb & 7, -1, NULL);
         }
     }
@@ -3175,20 +3461,21 @@ int main(void) {
     m.last_disp_sec = -1;
     m.last_stage_scale = 1.0f;
     m.banner_idx = -1;
+    m.sfx_idx = -1;
     m.wcry_count = 138;
 
-    /* Centered workstation cluster base geometries + distinct diagonal DVD-bounce velocities */
+    /* Centered workstation cluster base geometries */
     float cl_w = clamp_f((float)m.vp_w - 64.0f, 960.0f, 1260.0f);
     float cx0  = clamp_f(((float)m.vp_w - cl_w) * 0.5f, 20.0f, (float)m.vp_w - 600.0f);
     float top0 = clamp_f(((float)m.vp_h - 620.0f) * 0.36f, 22.0f, 140.0f);
     init_body(&m, BODY_DISCORD, cx0,                                               top0,                                                 552.0f, 286.0f,  7.4f,  5.6f, 1);
     init_body(&m, BODY_NOTE,    cx0 + 44.0f,                                       clamp_f(top0 + 308.0f, 180.0f, (float)m.vp_h - 290.0f), 472.0f, 206.0f,  6.2f, -4.9f, 2);
-    init_body(&m, BODY_WIKI,    clamp_f(cx0 + cl_w - 580.0f, cx0 + 420.0f, (float)m.vp_w - 600.0f), top0 + 18.0f,                         580.0f, 258.0f, -8.1f,  6.0f, 3);
-    init_body(&m, BODY_SEARCH,  clamp_f(cx0 + cl_w - 530.0f, cx0 + 300.0f, (float)m.vp_w - 510.0f), clamp_f(top0 + 292.0f, 220.0f, (float)m.vp_h - 320.0f), 492.0f, 252.0f, 6.8f, 5.1f, 5);
+    init_body(&m, BODY_WIKI,    clamp_f(cx0 + cl_w - 580.0f, cx0 + 420.0f, (float)m.vp_w - 600.0f), top0 + 18.0f,                         580.0f, 266.0f, -8.1f,  6.0f, 3);
+    init_body(&m, BODY_SEARCH,  clamp_f(cx0 + cl_w - 530.0f, cx0 + 300.0f, (float)m.vp_w - 510.0f), clamp_f(top0 + 292.0f, 220.0f, (float)m.vp_h - 320.0f), 492.0f, 266.0f, 6.8f, 5.1f, 5);
     init_body(&m, BODY_SLSK,    clamp_f((float)m.vp_w - 610.0f, 16.0f, 1280.0f),   78.0f,                                                584.0f, 288.0f, -7.2f,  5.5f, 4);
     init_body(&m, BODY_GMAIL,   38.0f,                                             clamp_f((float)m.vp_h - 390.0f, 60.0f, 620.0f),       516.0f, 318.0f,  7.6f, -6.1f, 5);
     init_body(&m, BODY_WCRY,    clamp_f(((float)m.vp_w - 500.0f) * 0.5f, 16.0f, 1280.0f), 72.0f,                                         500.0f, 272.0f,  8.3f,  6.4f, 0);
-    init_body(&m, BODY_DMESG,   clamp_f(((float)m.vp_w - 760.0f) * 0.5f, 16.0f, 1140.0f), 26.0f,                                         760.0f, 404.0f,  0.0f,  0.0f, 3);
+    init_body(&m, BODY_DMESG,   clamp_f(((float)m.vp_w - 780.0f) * 0.5f, 16.0f, 1140.0f), 22.0f,                                         780.0f, 420.0f,  0.0f,  0.0f, 3);
 
     chat_add(&m, CUES[0].nick, CUES[0].color, CUES[0].line);
 

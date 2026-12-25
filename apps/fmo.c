@@ -1012,67 +1012,59 @@ static const sfx_ev_t SFX_EVENTS[] = {
     {   8500,   8700, 4, 1, "SYNC",         "CH 06" },
     {   9350,   9550, 4, 0, "CARRIER",      "44.1 KHZ" },
     {  10450,  10660, 1, 0, "[ CENSORED ]", "00:10.45" },
-    {  11150,  12100, 2, 0, "cannelle",     "je m'appelle cannelle" },
-    {  12100,  13650, 2, 1, "cannelle",     "eh, est-ce que tu veux ecouter ?" },
+    {  11050,  12120, 2, 0, "cannelle",     "je m'appelle cannelle avec deux N et deux L" },
+    {  12120,  13650, 2, 1, "cannelle",     "hum, est-ce que tu veux ecouter ?" },
 
-    /* Verse 1A: censor bleep + 4-hit "il sait" horn/scratch stab riff */
+    /* Verse 1A: censor bleep + 4-hit "il sait" horn/scratch stab riff (exact waveform-locked beats!) */
     {  14650,  14860, 1, 0, "[ CENSORED ]", "00:14.65" },
-    {  22250,  22467, 3, 0, "IL SAIT",      "01 / 04" },
-    {  22467,  22684, 3, 1, "IL SAIT",      "02 / 04" },
-    {  22684,  22901, 3, 2, "IL SAIT",      "03 / 04" },
-    {  22901,  23160, 3, 3, "IL SAIT",      "04 / 04" },
+    {  22550,  22980, 3, 0, "IL SAIT",      "01 / 04" },
+    {  22980,  23410, 3, 1, "IL SAIT",      "02 / 04" },
+    {  23410,  23850, 3, 2, "IL SAIT",      "03 / 04" },
+    {  23850,  24180, 3, 3, "IL SAIT",      "04 / 04" },
 
-    /* Verse 1B: censor bleep + 4-hit "il sait" stab + UN DEUX TROIS into Chorus 1! */
+    /* Verse 1B: censor bleep + 4-hit "il sait" stab + THE exact "UN, DEUX, TROIS!" count-in before Chorus 1! */
     {  28350,  28560, 1, 0, "[ CENSORED ]", "00:28.35" },
-    {  35950,  36167, 3, 0, "IL SAIT",      "01 / 04" },
-    {  36167,  36384, 3, 1, "IL SAIT",      "02 / 04" },
-    {  36384,  36601, 3, 2, "IL SAIT",      "03 / 04" },
-    {  36601,  36860, 3, 3, "IL SAIT",      "04 / 04" },
-    {  39800,  40050, 0, 0, "UN",           "01" },
-    {  40050,  40300, 0, 1, "DEUX",         "02" },
-    {  40300,  40580, 0, 2, "TROIS",        "03" },
+    {  36250,  36680, 3, 0, "IL SAIT",      "01 / 04" },
+    {  36680,  37120, 3, 1, "IL SAIT",      "02 / 04" },
+    {  37120,  37550, 3, 2, "IL SAIT",      "03 / 04" },
+    {  37550,  37880, 3, 3, "IL SAIT",      "04 / 04" },
+    {  40020,  40240, 0, 0, "UN",           "01" },
+    {  40240,  40450, 0, 1, "DEUX",         "02" },
+    {  40450,  40720, 0, 2, "TROIS",        "03" },
 
     /* Transition sweeps into Act 5 Tiling & Act 6 Verse 2 */
     {  54350,  54750, 4, 2, "CUT // TILE",  "00:54.35" },
     {  67700,  68250, 4, 1, "CHOP // V2",   "01:07.70" },
 
-    /* Verse 2: censor bleep + 4-hit "il sait" stab + UN DEUX TROIS into Act 7 Event Viewer! */
+    /* Verse 2: censor bleep + 4-hit "il sait" stab */
     {  69400,  69610, 1, 0, "[ CENSORED ]", "01:09.40" },
-    {  77000,  77217, 3, 0, "IL SAIT",      "01 / 04" },
-    {  77217,  77434, 3, 1, "IL SAIT",      "02 / 04" },
-    {  77434,  77651, 3, 2, "IL SAIT",      "03 / 04" },
-    {  77651,  77910, 3, 3, "IL SAIT",      "04 / 04" },
-    {  80950,  81200, 0, 0, "UN",           "01" },
-    {  81200,  81450, 0, 1, "DEUX",         "02" },
-    {  81450,  81740, 0, 2, "TROIS",        "03" },
+    {  77400,  77820, 3, 0, "IL SAIT",      "01 / 04" },
+    {  77820,  78250, 3, 1, "IL SAIT",      "02 / 04" },
+    {  78250,  78680, 3, 2, "IL SAIT",      "03 / 04" },
+    {  78680,  78950, 3, 3, "IL SAIT",      "04 / 04" },
 
-    /* Act 7 Stutter Build: 4 rhythmic censor bleeps + UN DEUX TROIS into Act 8 Accelerando! */
+    /* Act 7 Stutter Build: 4 rhythmic "j'ai envie de f—" censor bleeps + drop into Act 8 */
     {  82800,  83000, 1, 0, "[ CENSORED ]", "01:22.80" },
     {  86250,  86450, 1, 0, "[ CENSORED ]", "01:26.25" },
     {  89700,  89900, 1, 0, "[ CENSORED ]", "01:29.70" },
     {  93150,  93350, 1, 0, "[ CENSORED ]", "01:33.15" },
-    { 108700, 108950, 0, 0, "UN",           "01" },
-    { 108950, 109200, 0, 1, "DEUX",         "02" },
-    { 109200, 109500, 0, 2, "TROIS",        "03" },
+    { 109250, 109550, 4, 2, "CRITICAL",     "01:49.25" },
 
     /* Sweeps into Act 11 World Shift & Act 12 Final Groove */
     { 136600, 137120, 4, 2, "WORLD SHIFT",  "NODE N77" },
     { 150000, 150550, 4, 1, "RETURN",       "DESKTOP" },
 
-    /* Act 12 Final Groove: both verses' censor bleeps + 4-hit "il sait" stabs + final UN DEUX TROIS! */
+    /* Act 12 Final Groove: both verses' censor bleeps + 4-hit "il sait" stabs */
     { 151750, 151960, 1, 0, "[ CENSORED ]", "02:31.75" },
-    { 159150, 159367, 3, 0, "IL SAIT",      "01 / 04" },
-    { 159367, 159584, 3, 1, "IL SAIT",      "02 / 04" },
-    { 159584, 159801, 3, 2, "IL SAIT",      "03 / 04" },
-    { 159801, 160060, 3, 3, "IL SAIT",      "04 / 04" },
+    { 159650, 160080, 3, 0, "IL SAIT",      "01 / 04" },
+    { 160080, 160510, 3, 1, "IL SAIT",      "02 / 04" },
+    { 160510, 160940, 3, 2, "IL SAIT",      "03 / 04" },
+    { 160940, 161200, 3, 3, "IL SAIT",      "04 / 04" },
     { 165450, 165660, 1, 0, "[ CENSORED ]", "02:45.45" },
-    { 172850, 173067, 3, 0, "IL SAIT",      "01 / 04" },
-    { 173067, 173284, 3, 1, "IL SAIT",      "02 / 04" },
-    { 173284, 173501, 3, 2, "IL SAIT",      "03 / 04" },
-    { 173501, 173760, 3, 3, "IL SAIT",      "04 / 04" },
-    { 176550, 176800, 0, 0, "UN",           "01" },
-    { 176800, 177050, 0, 1, "DEUX",         "02" },
-    { 177050, 177350, 0, 2, "TROIS",        "03" },
+    { 173380, 173810, 3, 0, "IL SAIT",      "01 / 04" },
+    { 173810, 174240, 3, 1, "IL SAIT",      "02 / 04" },
+    { 174240, 174670, 3, 2, "IL SAIT",      "03 / 04" },
+    { 174670, 174920, 3, 3, "IL SAIT",      "04 / 04" },
 };
 static const int NUM_SFX_EVENTS = (int)(sizeof(SFX_EVENTS) / sizeof(SFX_EVENTS[0]));
 

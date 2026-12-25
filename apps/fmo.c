@@ -362,26 +362,26 @@ static const cue_t CUES[] = {
     {   6900, "ordinateur", "#5bcefa", "j'ai envie de f***...", NULL, false },
     {  10400, "ordinateur", "#f5a9b8", "qu'est-ce que tu veux ecouter ?", "PAR COEUR", false },
 
-    {  13750, "ellie",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
-    {  17200, "ellie",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
+    {  13750, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    {  17200, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     {  20650, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
-    {  24100, "ellie",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
+    {  24100, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
-    {  27550, "ellie",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
-    {  31000, "ellie",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
+    {  27550, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    {  31000, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     {  34500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
-    {  37900, "ellie",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
+    {  37900, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
     {  41150, "*",          "#ff5555", "Wana Decrypt0r attached to /dev/dom0", "MON ORDINATEUR", false },
     {  44600, "ordinateur", "#ff2a6d", "personne d'autre ne me connait par coeur", "PAR COEUR", false },
-    {  48050, "ellie",      "#f5a9b8", "mon ordinateur", "MON ORDINATEUR", false },
+    {  48050, "kitty",      "#f5a9b8", "mon ordinateur", "MON ORDINATEUR", false },
     {  54900, "ordinateur", "#05d9e8", "i love my computer", "I LOVE MY COMPUTER", false },
     {  61800, "ordinateur", "#f5a9b8", "all my friends are inside it", "ALL MY FRIENDS ARE INSIDE IT", false },
 
-    {  68550, "ellie",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
-    {  72000, "ellie",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
+    {  68550, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    {  72000, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     {  75500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
-    {  78950, "ellie",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
+    {  78950, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
     {  82350, "ordinateur", "#ff2a6d", "j'ai envie de -- j'ai envie de --", "MON ORDINATEUR", false },
     {  96150, "*",          "#ff5555", "lp0: spooling coeur.ps (999 pages)", "PAR COEUR", false },
@@ -391,17 +391,17 @@ static const cue_t CUES[] = {
 
     { 123450, "ordinateur", "#ff2a6d", "mon ordinateur", "MON ORDINATEUR", false },
     { 126900, "ordinateur", "#05d9e8", "car personne d'autre ne me connait par coeur", "PAR COEUR", false },
-    { 130350, "ellie",      "#f5a9b8", "i love my computer", "I LOVE MY COMPUTER", false },
+    { 130350, "kitty",      "#f5a9b8", "i love my computer", "I LOVE MY COMPUTER", false },
     { 137250, "ordinateur", "#f5a9b8", "all my friends are inside it", "ALL MY FRIENDS ARE INSIDE IT", false },
 
-    { 150900, "ellie",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
-    { 154350, "ellie",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
+    { 150900, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    { 154350, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     { 157800, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
-    { 161250, "ellie",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
-    { 164700, "ellie",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
-    { 168150, "ellie",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
+    { 161250, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
+    { 164700, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    { 168150, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     { 171600, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
-    { 175050, "ellie",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
+    { 175050, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
     { 177700, "ordinateur", "#f5a9b8", "j'ai envie de f***...", NULL, false },
     { 182600, "ordinateur", "#ffffff", "qu'est-ce que tu veux ecouter ?", NULL, false },
@@ -409,12 +409,12 @@ static const cue_t CUES[] = {
 static const int NUM_CUES = (int)(sizeof(CUES) / sizeof(CUES[0]));
 
 static const char *WCRY_FILES[] = {
-    "/home/ellie/.heart.COEUR",
+    "/home/kitty/.heart.COEUR",
     "/dom/shader/frag.glsl.WNCRY",
     "/etc/hostname.COEUR",
     "/dev/dom0.LOCK",
     "/var/spool/cups/coeur.ps.WNCRY",
-    "/home/ellie/.ssh/known_hosts.WNCRY",
+    "/home/kitty/.ssh/known_hosts.WNCRY",
     "/etc/nix/nix.conf.WNCRY",
     "/proc/self/mem.COEUR",
 };
@@ -433,9 +433,9 @@ static const char *TRAIL_TEXTS[] = {
     "par coeur",
     "il sait",
     "personne d'autre",
-    "/home/ellie/.heart.COEUR",
+    "/home/kitty/.heart.COEUR",
     "lp0 on fire",
-    "whoami: ellie",
+    "whoami: kitty",
     "ca va ?",
 };
 
@@ -449,7 +449,7 @@ typedef struct {
 static const dmesg_entry_t DMESG_SCRIPT[] = {
     { 0, "virtio_dom virtio1:", "attached /dev/dom0 (pid 42, client=1)" },
     { 0, "ordinateur:",         "j'ai envie de -- j'ai envie de --" },
-    { 0, "ttyS0:",              "whoami=ellie hostname=catmod.ing" },
+    { 0, "ttyS0:",              "whoami=kitty hostname=catmod.ing" },
     { 0, "clint:",              "138.0 bpm timer locked (434782 us)" },
     { 0, "ordinateur:",         "car personne d'autre ne me connait par coeur" },
     { 0, "virtiofs /dom:",      "mounted rw,noatime (domfs 0x444f)" },
@@ -459,7 +459,7 @@ static const dmesg_entry_t DMESG_SCRIPT[] = {
     { 0, "ordinateur:",         "et personne d'autre ne peut avoir mon coeur" },
     { 1, "virtio_dom:",         "rx ring 92% full, deferring barriers" },
     { 0, "ordinateur:",         "mon ordi -- mon ordinateur" },
-    { 1, "coeur:",              "encrypted /home/ellie/.heart.COEUR" },
+    { 1, "coeur:",              "encrypted /home/kitty/.heart.COEUR" },
     { 1, "coeur:",              "encrypted /dom/shader/frag.glsl.WNCRY" },
     { 1, "sched:",              "RT throttling activated on cpu0" },
     { 0, "ordinateur:",         "personne d'autre -- personne d'autre" },
@@ -772,10 +772,10 @@ static void render_irc_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"div\",\"p\":{\"className\":\"ki-ch on\"},\"c\":[\"#ordinateur\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"ki-ch\"},\"c\":[\"#t4t-net\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"ki-ch\"},\"c\":[\"ordinateur\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"ki-ch\"},\"c\":[\"ellie\"]}"
+               "{\"t\":\"div\",\"p\":{\"className\":\"ki-ch\"},\"c\":[\"kitty\"]}"
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"ki-main\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"ki-top\"},\"c\":[\"#ordinateur · ellie, ordinateur\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"ki-top\"},\"c\":[\"#ordinateur · kitty, ordinateur\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"ki-log\"},\"c\":[");
     for (int i = m->irc_n - 1; i >= 0; i--) {
         const irc_msg_t *ln = &m->irc[i];
@@ -789,7 +789,7 @@ static void render_irc_window(int fd, mv_t *m, bool include_geom) {
         jb_str(&j, ln->text);
         jb_raw(&j, "]}");
     }
-    jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"ki-in\"},\"c\":[\"ellie > _\"]}]}]}}");
+    jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"ki-in\"},\"c\":[\"kitty > _\"]}]}]}}");
     send_jb(fd, &j);
 }
 
@@ -836,7 +836,7 @@ static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"pre\",\"p\":{\"className\":\"wc-lk\"},\"c\":[\"  .---.\\n /|_|_|\\\\\\n| COEUR |\\n '-----'\"]},"
                   "{\"t\":\"div\",\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-ti\"},\"c\":[\"Ooops, your heart is encrypted!\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-sub\"},\"c\":[\"files: %d · /dev/dom0 · ellie@catmod.ing\"]}"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-sub\"},\"c\":[\"files: %d · /dev/dom0 · kitty@catmod.ing\"]}"
                   "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-g\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-box\"},\"c\":["
@@ -903,7 +903,7 @@ static void show_id_popup(int fd, mv_t *m) {
     int y = clamp_int((m->vp_h - 150) / 2 - 20, 24, m->vp_h - 180);
     char body[256];
     snprintf(body, sizeof(body),
-             "whoami   ellie\nhost     catmod.ing\nkernel   rv64gc 6.18.68\nuptime   %ss\npid      %d",
+             "whoami   kitty\nhost     catmod.ing\nkernel   rv64gc 6.18.68\nuptime   %ss\npid      %d",
              up, (int)getpid());
 
     jbuf_t j;

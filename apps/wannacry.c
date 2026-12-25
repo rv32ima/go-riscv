@@ -246,14 +246,14 @@ static const char *FAKE_FILES[] = {
     "/dom/theme/accent.WNCRY",
     "/dom/windows/welcome.WNCRY",
     "/etc/nix/nix.conf.WNCRY",
-    "/home/ellie/.config/nixpkgs/flake.lock.WNCRY",
+    "/home/kitty/.config/nixpkgs/flake.lock.WNCRY",
     "/var/lib/tailscale/tailscaled.state.WNCRY",
-    "/home/ellie/work/go-riscv/internal/riscv/cpu.go.WNCRY",
-    "/home/ellie/.ssh/known_hosts.WNCRY",
+    "/home/kitty/work/go-riscv/internal/riscv/cpu.go.WNCRY",
+    "/home/kitty/.ssh/known_hosts.WNCRY",
     "/var/spool/cups/d00409-001.WNCRY",
-    "/home/ellie/music/library.db.WNCRY",
+    "/home/kitty/music/library.db.WNCRY",
     "/etc/dropbear/dropbear_ed25519_host_key.WNCRY",
-    "/home/ellie/.local/share/fish/fish_history.WNCRY",
+    "/home/kitty/.local/share/fish/fish_history.WNCRY",
 };
 static const int NUM_FAKE_FILES = (int)(sizeof(FAKE_FILES) / sizeof(FAKE_FILES[0]));
 
@@ -373,39 +373,39 @@ static void init_app(app_t *a, int vp_w, int vp_h) {
     a->enc_count = 1;
     a->file_idx = 1;
     snprintf(a->enc_log[0], sizeof(a->enc_log[0]), "[!] attached /dev/dom0 (pid %d)", (int)getpid());
-    snprintf(a->enc_log[1], sizeof(a->enc_log[1]), "[!] walking /dom and /home/ellie");
+    snprintf(a->enc_log[1], sizeof(a->enc_log[1]), "[!] walking /dom and /home/kitty");
     snprintf(a->enc_log[2], sizeof(a->enc_log[2]), "[+] %s", FAKE_FILES[0]);
     a->enc_log_n = 3;
 
     /* Channels */
     a->chans[0].name = "#t4t-net";
-    a->chans[0].topic = "AS215360 · please stop mounting /dom rw";
-    a->chans[0].users[0][0] = "@"; a->chans[0].users[0][1] = "ellie";        a->chans[0].users[0][2] = "#f5a9b8";
+    a->chans[0].topic = "AS395388 · please stop mounting /dom rw";
+    a->chans[0].users[0][0] = "@"; a->chans[0].users[0][1] = "kitty";        a->chans[0].users[0][2] = "#f5a9b8";
     a->chans[0].users[1][0] = "+"; a->chans[0].users[1][1] = "luna";         a->chans[0].users[1][2] = "#5bcefa";
     a->chans[0].users[2][0] = "+"; a->chans[0].users[2][1] = "kittydigital"; a->chans[0].users[2][2] = "#bd93f9";
     a->chans[0].users[3][0] = "";  a->chans[0].users[3][1] = "virtio_dom";   a->chans[0].users[3][2] = "#ff5555";
     a->chans[0].users[4][0] = "";  a->chans[0].users[4][1] = "psychoboost";  a->chans[0].users[4][2] = "#50fa7b";
     a->chans[0].num_users = 5;
     irc_push(&a->chans[0], true, "*", "#8be9fd", "Now talking on #t4t-net (irc.t4t.net:6697)", true);
-    irc_push(&a->chans[0], true, "ellie", "#f5a9b8", "wait why is my wallpaper red", false);
+    irc_push(&a->chans[0], true, "kitty", "#f5a9b8", "wait why is my wallpaper red", false);
     irc_push(&a->chans[0], true, "luna", "#5bcefa", "looks like something opened /dev/dom0 as root", false);
 
     a->chans[1].name = "#nix";
     a->chans[1].topic = "flakes, cross builds, broken overlays";
-    a->chans[1].users[0][0] = "@"; a->chans[1].users[0][1] = "ellie";       a->chans[1].users[0][2] = "#f5a9b8";
+    a->chans[1].users[0][0] = "@"; a->chans[1].users[0][1] = "kitty";       a->chans[1].users[0][2] = "#f5a9b8";
     a->chans[1].users[1][0] = "+"; a->chans[1].users[1][1] = "luna";        a->chans[1].users[1][2] = "#5bcefa";
     a->chans[1].users[2][0] = "";  a->chans[1].users[2][1] = "psychoboost"; a->chans[1].users[2][2] = "#50fa7b";
     a->chans[1].users[3][0] = "";  a->chans[1].users[3][1] = "nixbld";      a->chans[1].users[3][2] = "#ffb86c";
     a->chans[1].num_users = 4;
     irc_push(&a->chans[1], true, "*", "#8be9fd", "Topic: flakes, cross builds, broken overlays", true);
-    irc_push(&a->chans[1], true, "ellie", "#f5a9b8", "did nix flake update break cross again", false);
+    irc_push(&a->chans[1], true, "kitty", "#f5a9b8", "did nix flake update break cross again", false);
     irc_push(&a->chans[1], true, "psychoboost", "#50fa7b", "finished Image.gz (1.7 MB) in 31s", false);
     irc_push(&a->chans[1], true, "luna", "#5bcefa", "miracles happen", false);
     a->chans[1].unread = 2;
 
     a->chans[2].name = "#shaders";
     a->chans[2].topic = "webgl2 / glsl es 3.00";
-    a->chans[2].users[0][0] = "@"; a->chans[2].users[0][1] = "ellie";        a->chans[2].users[0][2] = "#f5a9b8";
+    a->chans[2].users[0][0] = "@"; a->chans[2].users[0][1] = "kitty";        a->chans[2].users[0][2] = "#f5a9b8";
     a->chans[2].users[1][0] = "+"; a->chans[2].users[1][1] = "luna";         a->chans[2].users[1][2] = "#5bcefa";
     a->chans[2].users[2][0] = "";  a->chans[2].users[2][1] = "glslc";        a->chans[2].users[2][2] = "#bd93f9";
     a->chans[2].users[3][0] = "";  a->chans[2].users[3][1] = "webgl2";       a->chans[2].users[3][2] = "#50fa7b";
@@ -418,7 +418,7 @@ static void init_app(app_t *a, int vp_w, int vp_h) {
 
     a->chans[3].name = "#go-riscv";
     a->chans[3].topic = "rv64gc · wasm2wasm jit · 246/246 riscv-tests";
-    a->chans[3].users[0][0] = "@"; a->chans[3].users[0][1] = "ellie";      a->chans[3].users[0][2] = "#f5a9b8";
+    a->chans[3].users[0][0] = "@"; a->chans[3].users[0][1] = "kitty";      a->chans[3].users[0][2] = "#f5a9b8";
     a->chans[3].users[1][0] = "+"; a->chans[3].users[1][1] = "luna";       a->chans[3].users[1][2] = "#5bcefa";
     a->chans[3].users[2][0] = "";  a->chans[3].users[2][1] = "virtio_dom"; a->chans[3].users[2][2] = "#ff5555";
     a->chans[3].users[3][0] = "";  a->chans[3].users[3][1] = "clint";      a->chans[3].users[3][2] = "#8be9fd";
@@ -431,7 +431,7 @@ static void init_app(app_t *a, int vp_w, int vp_h) {
 
     a->chans[4].name = "luna";
     a->chans[4].topic = "Query with luna (~luna@t4t.net)";
-    a->chans[4].users[0][0] = "@"; a->chans[4].users[0][1] = "ellie"; a->chans[4].users[0][2] = "#f5a9b8";
+    a->chans[4].users[0][0] = "@"; a->chans[4].users[0][1] = "kitty"; a->chans[4].users[0][2] = "#f5a9b8";
     a->chans[4].users[1][0] = "+"; a->chans[4].users[1][1] = "luna";  a->chans[4].users[1][2] = "#5bcefa";
     a->chans[4].num_users = 2;
     irc_push(&a->chans[4], true, "*", "#8be9fd", "Query opened with luna (~luna@t4t.net)", true);
@@ -641,7 +641,7 @@ static void render_irc_window(int fd, const app_t *a, bool include_pos) {
     char ph[64];
     snprintf(ph, sizeof(ph), "Message %s...", ch->name);
     jb_raw(&j, "{\"t\":\"form\",\"p\":{\"className\":\"ki-bar\",\"onSubmit\":\"irc:send\"},\"c\":[");
-    jb_raw(&j, "{\"t\":\"span\",\"p\":{\"className\":\"ki-me\"},\"c\":[\"ellie\"]},");
+    jb_raw(&j, "{\"t\":\"span\",\"p\":{\"className\":\"ki-me\"},\"c\":[\"kitty\"]},");
     jb_printf(&j, "{\"t\":\"input\",\"k\":\"in-%d-%d\",\"p\":{\"type\":\"text\",\"name\":\"msg\",\"className\":\"ki-in\",\"autoComplete\":\"off\",\"placeholder\":",
               a->active_chan, a->irc_input_seq);
     jb_str(&j, ph);
@@ -918,7 +918,7 @@ static void handle_event(int fd, app_t *a, const char *line) {
         char msg[200] = {0};
         if (json_get_str(line, "msg", msg, sizeof(msg)) && msg[0] != '\0') {
             irc_chan_t *ch = &a->chans[a->active_chan];
-            irc_push(ch, true, "ellie", "#f5a9b8", msg, false);
+            irc_push(ch, true, "kitty", "#f5a9b8", msg, false);
             a->irc_input_seq++;
             if (str_contains_ci(msg, "killswitch") || str_contains_ci(msg, "iuqerfsodp")) {
                 irc_push(ch, true, "luna", "#5bcefa", "sinkholing beacon domain -> SIGTERM wannacry...", false);

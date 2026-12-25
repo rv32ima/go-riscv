@@ -313,35 +313,35 @@ typedef struct {
 } cue_t;
 
 static const cue_t CUES[] = {
-    {      0, "*",          "#8be9fd", "connected to #ordinateur (catmod.ing)", NULL, false },
-    {   2100, "ordinateur", "#f5a9b8", "06 // fuck mon ordinateur", "ORDINATEUR", false },
+    {      0, "*",          "#8be9fd", "fuck mon ordinateur", NULL, false },
+    {   2100, "ordinateur", "#f5a9b8", "fuck mon ordinateur", "ORDINATEUR", false },
     {   5100, "ordinateur", "#05d9e8", "i love my computer", NULL, false },
-    {   6900, "ordinateur", "#5bcefa", "j'ai envie de f***...", NULL, false },
+    {   6900, "ordinateur", "#5bcefa", "j'ai envie de fuck...", NULL, false },
     {  10400, "ordinateur", "#f5a9b8", "qu'est-ce que tu veux ecouter ?", "PAR COEUR", false },
 
-    {  13750, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    {  13750, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     {  17200, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     {  20650, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
     {  24100, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
-    {  27550, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", "MON ORDINATEUR", false },
+    {  27550, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", "MON ORDINATEUR", false },
     {  31000, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", "PAR COEUR", false },
     {  34500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
     {  37900, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", "MON COEUR", false },
 
-    {  41150, "*",          "#ff5555", "Wana Decrypt0r attached to /dev/dom0", "ORDINATEUR", false },
+    {  41150, "ordinateur", "#ff5555", "fuck mon ordinateur", "ORDINATEUR", false },
     {  44600, "ordinateur", "#ff2a6d", "personne d'autre ne me connait par coeur", "PAR COEUR", false },
     {  48050, "kitty",      "#f5a9b8", "mon ordinateur", "MON ORDINATEUR", false },
     {  54900, "ordinateur", "#05d9e8", "i love my computer", NULL, false },
     {  61800, "ordinateur", "#f5a9b8", "all my friends are inside it", "ALL MY FRIENDS", false },
 
-    {  68550, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    {  68550, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     {  72000, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     {  75500, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
     {  78950, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
     {  82350, "ordinateur", "#ff2a6d", "j'ai envie de -- j'ai envie de --", "J'AI ENVIE", false },
-    {  96150, "*",          "#ff5555", "kernel: /dev/dom0 rx ring saturated", "PAR COEUR", false },
+    {  96150, "ordinateur", "#ff5555", "personne d'autre", "PAR COEUR", false },
     { 109900, "ordinateur", "#ff2a6d", "mon ordi / mon ordi / mon ordi", "MON ORDI", false },
 
     { 121800, "ordinateur", "#ffffff", "ca va ?", NULL, false },
@@ -351,29 +351,29 @@ static const cue_t CUES[] = {
     { 130350, "kitty",      "#f5a9b8", "i love my computer", NULL, false },
     { 137250, "ordinateur", "#f5a9b8", "all my friends are inside it", NULL, false },
 
-    { 150900, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    { 150900, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     { 154350, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     { 157800, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
     { 161250, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
-    { 164700, "kitty",      "#f5a9b8", "j'ai envie de f*** mon ordinateur", NULL, false },
+    { 164700, "kitty",      "#f5a9b8", "j'ai envie de fuck mon ordinateur", NULL, false },
     { 168150, "kitty",      "#f5a9b8", "car personne d'autre ne me connait par coeur", NULL, false },
     { 171600, "ordinateur", "#5bcefa", "comment je m'appelle -- il sait", "IL SAIT", true },
     { 175050, "kitty",      "#f5a9b8", "et personne d'autre ne peut avoir mon coeur", NULL, false },
 
-    { 177500, "ordinateur", "#f5a9b8", "j'ai envie de f***...", NULL, false },
+    { 177500, "ordinateur", "#f5a9b8", "j'ai envie de fuck...", NULL, false },
     { 179500, "ordinateur", "#ffffff", "qu'est-ce que tu veux ecouter ?", NULL, false },
 };
 static const int NUM_CUES = (int)(sizeof(CUES) / sizeof(CUES[0]));
 
 static const char *WCRY_FILES[] = {
-    "/home/kitty/.heart.COEUR",
-    "/dom/shader/frag.glsl.WNCRY",
-    "/etc/hostname.COEUR",
-    "/dev/dom0.LOCK",
-    "/home/kitty/music/06_fmo.flac.WNCRY",
+    "/home/kitty/Documents/coeur.txt.WNCRY",
+    "/home/kitty/Music/06_fmo.flac.WNCRY",
+    "/home/kitty/Pictures/friends.png.WNCRY",
     "/home/kitty/.ssh/known_hosts.WNCRY",
     "/etc/nix/nix.conf.WNCRY",
-    "/proc/self/mem.COEUR",
+    "/home/kitty/.config/discord/settings.json.WNCRY",
+    "/home/kitty/Desktop/notes.txt.WNCRY",
+    "/etc/hostname.WNCRY",
 };
 static const int NUM_WCRY_FILES = (int)(sizeof(WCRY_FILES) / sizeof(WCRY_FILES[0]));
 
@@ -392,20 +392,20 @@ typedef struct {
 } slam_card_t;
 
 static const slam_card_t SLAM_CARDS[] = {
-    { "MON",          "possessive · /mɔ̃/ · [1]",                 "#ffffff", "#111111", "#3366cc" },
-    { "ORDINATEUR",   "noun (m.) · /ɔʁ.di.na.tœʁ/ · computer",   "#f8f9fa", "#000000", "#d93025" },
-    { "IL SAIT",      "whoami: kitty · catmod.ing",               "#0b0d14", "#5bcefa", "#ff2a6d" },
-    { "PAR COEUR",    "idiom · by heart · memorized completely",  "#fff7fa", "#1a0812", "#ff2a6d" },
-    { "J'AI ENVIE",   "search results · 138,000,000 hits",        "#ffffff", "#202124", "#1a73e8" },
-    { "PERSONNE",     "nobody else · [citation needed]",          "#111318", "#ffffff", "#f5a9b8" },
-    { "MON COEUR",    "/home/kitty/.heart.COEUR · 0x06",          "#1a0510", "#ff85b3", "#5bcefa" },
-    { "ALL MY FRIENDS","are inside it · rv64gc 6.18.68",          "#090e1c", "#ffffff", "#50fa7b" },
-    { "138.0 BPM",    "clint timer locked · 434782 us",           "#fefce8", "#111111", "#ea580c" },
-    { "DEV/DOM0",     "virtio-dom · live preact vdom",            "#05070a", "#50fa7b", "#5bcefa" },
+    { "MON",            "possessive · /mɔ̃/",                       "#ffffff", "#111111", "#3366cc" },
+    { "ORDINATEUR",     "noun (m.) · /ɔʁ.di.na.tœʁ/",             "#f8f9fa", "#000000", "#d93025" },
+    { "IL SAIT",        "savoir · 3rd person singular",           "#0b0d14", "#5bcefa", "#ff2a6d" },
+    { "PAR COEUR",      "by heart · [citation needed]",           "#fff7fa", "#1a0812", "#ff2a6d" },
+    { "J'AI ENVIE",     "About 138,000,000 results (0.31 s)",     "#ffffff", "#202124", "#1a73e8" },
+    { "PERSONNE",       "pronoun · nobody",                       "#111318", "#ffffff", "#f5a9b8" },
+    { "MON COEUR",      "noun (m.) · /kœʁ/",                      "#1a0510", "#ff85b3", "#5bcefa" },
+    { "ALL MY FRIENDS", "are inside it",                          "#090e1c", "#ffffff", "#50fa7b" },
+    { "I LOVE MY",      "computer",                               "#fefce8", "#111111", "#ea580c" },
+    { "CA VA ?",        "interjection · how are you?",            "#05070a", "#ffffff", "#5bcefa" },
 };
 static const int NUM_SLAM_CARDS = (int)(sizeof(SLAM_CARDS) / sizeof(SLAM_CARDS[0]));
 
-/* Authentic Wikipedia Userboxes (inspired by Infohazard Act 2!) */
+/* Authentic Wikipedia Userboxes */
 typedef struct {
     const char *id;
     const char *id_bg;
@@ -416,35 +416,35 @@ typedef struct {
 } userbox_t;
 
 static const userbox_t USERBOXES[] = {
-    { "???",  "#222222", "#ffffff", "This user may be alive or dead.",                             "#f0f0f0", "#555555" },
-    { "<3",   "#ff2a6d", "#ffffff", "This user loves their computer. All their friends are inside it.", "#fff0f5", "#ff2a6d" },
-    { "RV64", "#1a4d8f", "#ffffff", "This user runs Linux 6.18.68 inside a browser tab.",          "#eef4ff", "#1a4d8f" },
-    { "ID",   "#0c7792", "#ffffff", "Comment je m'appelle -- this computer already knows (il sait).", "#e6f9ff", "#0c7792" },
-    { "06",   "#4a1d6a", "#ffffff", "Personne d'autre ne peut avoir mon coeur.",                   "#f6efff", "#4a1d6a" },
-    { "SLSK", "#2a62d8", "#ffffff", "This user shares 24-bit FLACs on SoulseekQt at 9999.9 K/s.",  "#edf3ff", "#2a62d8" },
+    { "???", "#222222", "#ffffff", "This user may be alive or dead.",         "#f0f0f0", "#555555" },
+    { "<3",  "#ff2a6d", "#ffffff", "This user loves their computer.",         "#fff0f5", "#ff2a6d" },
+    { "fr",  "#1a4d8f", "#ffffff", "Cet utilisateur parle francais.",         "#eef4ff", "#1a4d8f" },
+    { "!",   "#0c7792", "#ffffff", "This user is inside your computer.",      "#e6f9ff", "#0c7792" },
+    { "?",   "#4a1d6a", "#ffffff", "This user knows your name.",              "#f6efff", "#4a1d6a" },
+    { "06",  "#2a62d8", "#ffffff", "All of this user's friends are online.",  "#edf3ff", "#2a62d8" },
 };
 static const int NUM_USERBOXES = (int)(sizeof(USERBOXES) / sizeof(USERBOXES[0]));
 
 static const char *ERR_TITLES[] = {
     "ordinateur.exe - Application Error",
     "coeur.dll",
-    "il_sait.exe",
-    "/dev/dom0",
-    "C:\\Users\\kitty\\heart.coeur",
+    "explorer.exe",
+    "svchost.exe",
+    "C:\\Users\\kitty\\coeur.txt",
     "System32",
 };
 static const char *ERR_TEXTS[] = {
-    "The instruction at 0xffffffff80004210 referenced memory at 0x00000006. The memory could not be read.",
+    "The instruction at 0x00007ff8 referenced memory at 0x00000000. The memory could not be read.",
     "personne d'autre ne me connait par coeur",
-    "comment je m'appelle -- il sait (whoami: kitty)",
-    "Cannot encrypt /home/kitty/.heart.COEUR: Access is denied.",
-    "All your friends are inside this computer.",
+    "comment je m'appelle -- il sait",
+    "Cannot access C:\\Users\\kitty\\coeur.txt: Access is denied.",
+    "All my friends are inside it.",
     "mon ordi / mon ordi / mon ordinateur",
-    "virtio_dom: TX ring full while writing par_coeur",
+    "A fatal exception 0E has occurred at 0028:C0011E36.",
     "ca va ?",
 };
 
-/* Authentic RV64GC Linux 6.18.68 dmesg escalation for Act 7 & Act 8 */
+/* RV64GC Linux 6.18.68 dmesg escalation for Act 7 & Act 8 */
 typedef struct {
     int level; /* 0 = info, 1 = warn, 2 = panic/err */
     const char *subsys;
@@ -452,29 +452,29 @@ typedef struct {
 } dmesg_entry_t;
 
 static const dmesg_entry_t DMESG_SCRIPT[] = {
-    { 0, "virtio_dom virtio1:", "attached /dev/dom0 (pid 42, client=1)" },
+    { 0, "virtio_dom virtio1:", "attached /dev/dom0" },
     { 0, "ordinateur:",         "j'ai envie de -- j'ai envie de --" },
-    { 0, "ttyS0:",              "whoami=kitty hostname=catmod.ing" },
-    { 0, "clint:",              "138.0 bpm timer locked (434782 us)" },
+    { 0, "ttyS0:",              "catmod.ing login: kitty" },
+    { 0, "clint:",              "timer irq locked (434782 us)" },
     { 0, "ordinateur:",         "car personne d'autre ne me connait par coeur" },
-    { 0, "virtiofs /dom:",      "mounted rw,noatime (domfs 0x444f)" },
+    { 0, "vfs:",                "mounted root (tmpfs filesystem)" },
     { 0, "ordinateur:",         "comment je m'appelle -- il sait" },
-    { 0, "soulseekd:",          "peer cannelle_p2p connected (9999.9 K/s)" },
-    { 1, "virtio_dom:",         "collage ring 88% full (8/8 slots active)" },
+    { 0, "net:",                "link up 1000Mbps full-duplex" },
+    { 1, "virtio_dom:",         "rx ring 88% full" },
     { 0, "ordinateur:",         "et personne d'autre ne peut avoir mon coeur" },
-    { 1, "virtio_dom:",         "rx ring 94% full, deferring barriers" },
+    { 1, "virtio_dom:",         "rx ring 96% full, dropping frames" },
     { 0, "ordinateur:",         "mon ordi -- mon ordinateur" },
-    { 1, "coeur:",              "encrypted /home/kitty/.heart.COEUR" },
-    { 1, "coeur:",              "encrypted /dom/shader/frag.glsl.WNCRY" },
+    { 1, "ext4:",               "remounting filesystem read-only" },
+    { 1, "ttyS0:",              "input overrun" },
     { 1, "sched:",              "RT throttling activated on cpu0" },
     { 0, "ordinateur:",         "personne d'autre -- personne d'autre" },
     { 1, "virtio_dom:",         "EAGAIN: /dev/dom0 busy" },
-    { 1, "coeur:",              "encrypted /etc/hostname.COEUR" },
-    { 1, "chrome-gmail:",       "138 unread messages from ordinateur@catmod.ing" },
-    { 1, "ordinateur:",         "j'ai envie de f*** mon ordinateur" },
-    { 2, "watchdog:",           "BUG: soft lockup - CPU#0 stuck for 22s! [fmo:42]" },
-    { 2, "kernel:",             "Modules linked in: virtio_dom coeur_wncry domfs" },
-    { 2, "kernel:",             "CPU: 0 UID: 0 PID: 42 Comm: fmo Tainted: G        O  6.18.68-rv64gc" },
+    { 1, "mm:",                 "page allocation failure: order:2" },
+    { 1, "irq:",                "nobody cared (try booting with irqpoll)" },
+    { 1, "ordinateur:",         "j'ai envie de fuck mon ordinateur" },
+    { 2, "watchdog:",           "BUG: soft lockup - CPU#0 stuck for 22s!" },
+    { 2, "kernel:",             "Modules linked in: virtio_dom domfs" },
+    { 2, "kernel:",             "CPU: 0 UID: 0 PID: 42 Comm: fmo 6.18.68-rv64gc" },
     { 2, "kernel:",             "epc : mon_ordinateur+0x06/0x138" },
     { 2, "kernel:",             " ra : par_coeur_irq+0x2a/0x60" },
     { 2, "kernel:",             " sp : ffffffff8001df00 gp : ffffffff8024a000 tp : ffffffd801020000" },
@@ -483,11 +483,11 @@ static const dmesg_entry_t DMESG_SCRIPT[] = {
     { 2, "kernel:",             "Call Trace:" },
     { 2, "kernel:",             " [<ffffffff80004210>] mon_ordinateur+0x06/0x138" },
     { 2, "kernel:",             " [<ffffffff800088a4>] par_coeur_irq+0x2a/0x60" },
-    { 2, "kernel:",             " [<ffffffff8000c0e0>] il_sait_whoami+0x00/0x14" },
-    { 2, "kernel:",             " [<ffffffff80010409>] virtio_dom_tx_kick+0x44/0x90" },
+    { 2, "kernel:",             " [<ffffffff8000c0e0>] il_sait+0x00/0x14" },
+    { 2, "kernel:",             " [<ffffffff80010409>] virtio_dom_tx+0x44/0x90" },
     { 2, "kernel:",             " [<ffffffff80012f10>] personne_d_autre+0x18/0x40" },
     { 2, "kernel:",             "Kernel panic - not syncing: personne d'autre ne peut avoir mon coeur" },
-    { 2, "kernel:",             "---[ end Kernel panic - not syncing: mon ordinateur ]---" },
+    { 2, "kernel:",             "---[ end Kernel panic - not syncing ]---" },
 };
 static const int NUM_DMESG_SCRIPT = (int)(sizeof(DMESG_SCRIPT) / sizeof(DMESG_SCRIPT[0]));
 
@@ -796,12 +796,12 @@ static void render_ctrl_bar(int fd, mv_t *m) {
                   "{\"t\":\"div\",\"p\":{\"className\":\"fc-l\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"fc-tag\"},\"c\":[\"06\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:toggle\"},\"c\":[\"%s\"]},"
-                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:2100\"},\"c\":[\"act1\"]},"
+                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:2100\"},\"c\":[\"intro\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:41150\"},\"c\":[\"collage\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:54900\"},\"c\":[\"dvd\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:82350\"},\"c\":[\"dmesg\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:137250\"},\"c\":[\"hud\"]},"
-                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:177500\"},\"c\":[\"xp\"]},"
+                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:177500\"},\"c\":[\"outro\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:stop\"},\"c\":[\"stop\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"fc-tm\"},\"c\":[{\"t\":\"b\",\"c\":[\"%s\"]},\" / %s\"]}"
@@ -828,7 +828,7 @@ static void show_strobe_warning(int fd, mv_t *m) {
     jb_str(&j, CSS);
     jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"st-w\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"st-h\"},\"c\":[\"STROBE WARNING\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"st-p\"},\"c\":[\"rapidly flashing windows, high-contrast cuts, and live /dev/dom0 choreography.\"]}"
+               "{\"t\":\"div\",\"p\":{\"className\":\"st-p\"},\"c\":[\"This video contains flashing lights and rapid visual cuts.\"]}"
                "]}}");
     send_jb(fd, &j);
     m->strobe_open = true;
@@ -859,10 +859,10 @@ static void render_hud_overlay(int fd, mv_t *m) {
     fmt_mmss(m->cur_ms, ts, sizeof(ts));
 
     char l0[96], l1[96], l2[96];
-    snprintf(l0, sizeof(l0), "// RV64GC-DOM0 mode N77  ·  %s.%03d", ts, m->cur_ms % 1000);
-    snprintf(l1, sizeof(l1), "// connected to host catmod.ing (pid %d)", (int)getpid());
-    snprintf(l2, sizeof(l2), "epc=0xffffffff8000%04x  bass=%03d  mid=%03d  peak=%03d",
-             (m->cur_ms * 13) & 0xffff, m->bass, m->mid, m->peak);
+    snprintf(l0, sizeof(l0), "// RV64GC node N77");
+    snprintf(l1, sizeof(l1), "// connected to host");
+    snprintf(l2, sizeof(l2), "0xffffffff8000%04x  %s.%03d",
+             (m->cur_ms * 13) & 0xffff, ts, m->cur_ms % 1000);
 
     static const char *CSS =
         ".hd-w{position:fixed;inset:12px 12px 46px 12px;border:1px solid rgba(116,144,255,0.72);box-shadow:inset 0 0 28px rgba(96,128,255,0.16);pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px;font-family:Consolas,'SF Mono',monospace;color:rgba(232,240,255,0.92);text-shadow:0 1px 6px rgba(0,0,0,0.72);z-index:910}"
@@ -885,16 +885,15 @@ static void render_hud_overlay(int fd, mv_t *m) {
     jb_str(&j, l1);
     jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"hd-dim\"},\"c\":[");
     jb_str(&j, l2);
-    jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"hd-dim\"},\"c\":[\"linux 6.18.68-rv64gc · 138.0 bpm lock · all my friends are inside it\"]}"
-               "]},"
+    jb_raw(&j, "]}]},"
                "{\"t\":\"svg\",\"p\":{\"width\":22,\"height\":22,\"viewBox\":\"0 0 24 24\"},\"c\":["
                "{\"t\":\"polygon\",\"p\":{\"points\":\"12,2 22,10 12,22 2,10\",\"fill\":\"rgba(255,255,255,0.9)\",\"stroke\":\"#7a98ff\",\"stroke-width\":1.2}}"
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"hd-mid\"},\"c\":[");
     jb_str(&j, cur->line);
     jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"hd-bot\"},\"c\":["
-               "{\"t\":\"span\",\"c\":[\"// par_coeur_irq · whoami=kitty\"]},"
-               "{\"t\":\"span\",\"c\":[\"catmod.ing // /dev/dom0\"]}"
+               "{\"t\":\"span\",\"c\":[\"catmod.ing\"]},"
+               "{\"t\":\"span\",\"c\":[\"6.18.68-rv64gc\"]}"
                "]}]}}");
     send_jb(fd, &j);
     m->hud_open = true;
@@ -946,7 +945,7 @@ static void show_xp_outro(int fd, mv_t *m) {
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"xp-ft\"},\"c\":["
                "{\"t\":\"span\",\"c\":[\"qu'est-ce que tu veux ecouter ?\"]},"
-               "{\"t\":\"span\",\"c\":[\"Linux 6.18.68-rv64gc · par coeur\"]}"
+               "{\"t\":\"span\",\"c\":[\"catmod.ing\"]}"
                "]}]}}");
     send_jb(fd, &j);
     m->xp_open = true;
@@ -1021,12 +1020,12 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-sh\"},\"c\":[{\"t\":\"span\",\"c\":[\"catmod.ing\"]},{\"t\":\"span\",\"c\":[\"v\"]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-cl\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-cat\"},\"c\":[\"TEXT CHANNELS\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# general\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci on\"},\"c\":[\"# ordinateur\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# par-coeur\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# soulseek\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# dmesg\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-cat\"},\"c\":[\"VOICE\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"> 138.0 bpm\"]}"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# music\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"# pics\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-cat\"},\"c\":[\"VOICE CHANNELS\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"dc-ci\"},\"c\":[\"> Lounge\"]}"
                "]}]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-me\"},\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"dc-av\",\"style\":{\"background\":\"#f5a9b8\",\"color\":\"#1a0812\"}},\"c\":[\"K\"]},"
@@ -1045,7 +1044,7 @@ static void render_discord_window(int fd, mv_t *m, bool include_geom) {
         const char *av_bg = is_kitty ? "#f5a9b8" : (is_sys ? "#ed4245" : "#5865f2");
         const char *av_fg = is_kitty ? "#1a0812" : "#ffffff";
         const char *av_ch = is_kitty ? "K" : (is_sys ? "!" : "O");
-        const char *un_nm = is_sys ? "dom0-bot" : ln->nick;
+        const char *un_nm = is_sys ? "system" : ln->nick;
 
         jb_printf(&j, "{\"t\":\"div\",\"p\":{\"className\":\"dc-msg\"},\"c\":["
                       "{\"t\":\"div\",\"p\":{\"className\":\"dc-av\",\"style\":{\"background\":\"%s\",\"color\":\"%s\"}},\"c\":[\"%s\"]},"
@@ -1120,7 +1119,7 @@ static void render_wiki_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"div\",\"c\":["
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-h1\"},\"c\":[\"Ordinateur\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-sub\"},\"c\":[\"From Wikipedia, the free encyclopedia\"]},"
-               "{\"t\":\"p\",\"p\":{\"className\":\"wk-p\"},\"c\":[\"An \",{\"t\":\"b\",\"c\":[\"ordinateur\"]},\" (/ɔʁ.di.na.tœʁ/) is a programmable electronic machine running \",{\"t\":\"span\",\"p\":{\"className\":\"wk-lk\"},\"c\":[\"RV64GC Linux\"]},\" inside a browser tab that knows \",{\"t\":\"span\",\"p\":{\"className\":\"wk-lk\"},\"c\":[\"kitty\"]},\" by heart.\"]},"
+               "{\"t\":\"p\",\"p\":{\"className\":\"wk-p\"},\"c\":[\"An \",{\"t\":\"b\",\"c\":[\"ordinateur\"]},\" (/ɔʁ.di.na.tœʁ/) is a programmable electronic machine that executes sequences of \",{\"t\":\"span\",\"p\":{\"className\":\"wk-lk\"},\"c\":[\"arithmetic\"]},\" or \",{\"t\":\"span\",\"p\":{\"className\":\"wk-lk\"},\"c\":[\"logical operations\"]},\" automatically.\"]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wk-qt\"},\"c\":[");
     jb_str(&j, cur->line);
     jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"wk-ubs\"},\"c\":["
@@ -1143,9 +1142,6 @@ static void render_wiki_window(int fd, mv_t *m, bool include_geom) {
 static void render_search_window(int fd, mv_t *m, bool include_geom) {
     if (!m->search_open) return;
     const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
-    char up[32] = "0.0";
-    FILE *f = fopen("/proc/uptime", "r");
-    if (f) { if (fscanf(f, "%31s", up) != 1) snprintf(up, sizeof(up), "0.0"); fclose(f); }
 
     static const char *CSS =
         ".gs-w{background:#fff;color:#202124;font-family:Arial,sans-serif;font-size:0.62rem;border:1px solid #888;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
@@ -1191,18 +1187,17 @@ static void render_search_window(int fd, mv_t *m, bool include_geom) {
                "{\"t\":\"span\",\"p\":{\"style\":{\"color\":\"#ea4335\"}},\"c\":[\"e\"]}"
                "]},{\"t\":\"div\",\"p\":{\"className\":\"gs-q\"},\"c\":[");
     jb_str(&j, cur->line);
-    jb_printf(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"gs-bd\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-dic\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-wd\"},\"c\":[\"il sait · whoami\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-ph\"},\"c\":[\"/il sɛ/  ·  user: kitty  ·  host: catmod.ing  ·  up %ss\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-df\"},\"c\":[\"1. Linux 6.18.68-rv64gc (pid %d). Nobody else knows me by heart.\"]}"
-                  "]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-grid\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#1a1030,#ff2a6d)\"}},\"c\":[\"MON ORDINATEUR\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#092038,#5bcefa)\"}},\"c\":[\"IL SAIT\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#24102a,#f5a9b8)\"}},\"c\":[\"PAR COEUR\"]}"
-                  "]}]}]}}",
-              up, (int)getpid());
+    jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"gs-bd\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-dic\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-wd\"},\"c\":[\"il sait\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-ph\"},\"c\":[\"/il sɛ/  ·  third-person singular of savoir\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-df\"},\"c\":[\"1. he knows; it knows.  2. see also: par coeur (by heart).\"]}"
+               "]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-grid\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#1a1030,#ff2a6d)\"}},\"c\":[\"MON ORDINATEUR\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#092038,#5bcefa)\"}},\"c\":[\"IL SAIT\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"gs-im\",\"style\":{\"background\":\"linear-gradient(135deg,#24102a,#f5a9b8)\"}},\"c\":[\"PAR COEUR\"]}"
+               "]}]}]}}");
     send_jb(fd, &j);
 }
 
@@ -1401,7 +1396,7 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"span\",\"c\":[\"Folder\"]},{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Size\"]},{\"t\":\"span\",\"c\":[\"Attributes\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr\"},\"c\":["
-                  "{\"t\":\"span\",\"c\":[\"v cannelle_p2p\"]},{\"t\":\"span\",\"c\":[\"Y\"]},{\"t\":\"span\",\"c\":[\"%d.%d\"]},"
+                  "{\"t\":\"span\",\"c\":[\"v cannelle\"]},{\"t\":\"span\",\"c\":[\"Y\"]},{\"t\":\"span\",\"c\":[\"%d.%d\"]},"
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
@@ -1410,7 +1405,7 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
-                  "{\"t\":\"span\",\"c\":[\"01 j'ai envie de f___ mon ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"38,409,216\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m05s\"]}"
+                  "{\"t\":\"span\",\"c\":[\"01 j'ai envie de fuck mon ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"38,409,216\"]},{\"t\":\"span\",\"c\":[\"16/44.1, 3m05s\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tr%s\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},{\"t\":\"span\",\"c\":[\"\"]},"
@@ -1560,7 +1555,7 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
         bool is_latest = (shown == 0);
         bool from_ordi = (strcmp(ln->nick, "ordinateur") == 0);
         const char *cls = is_latest ? "gm-row hi" : (from_ordi ? "gm-row un" : "gm-row");
-        const char *sender = from_ordi ? "ordinateur" : (strcmp(ln->nick, "kitty") == 0 ? "me, ordi" : "sys@catmod");
+        const char *sender = from_ordi ? "ordinateur" : (strcmp(ln->nick, "kitty") == 0 ? "me, ordinateur" : "system");
         if (shown > 0) jb_raw(&j, ",");
         jb_printf(&j, "{\"t\":\"div\",\"p\":{\"className\":\"%s\"},\"c\":["
                       "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":[\"[] *\"]},"
@@ -1577,7 +1572,7 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
         jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"gm-row hi\"},\"c\":["
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":[\"[] *\"]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"ordinateur\"]},"
-                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"06 // fuck mon ordinateur\"]},"
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"fuck mon ordinateur\"]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:00\"]}]}");
     }
 
@@ -1693,7 +1688,7 @@ static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-docw\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-doc\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-dh\"},\"c\":[\"What Happened to My Computer?\"]},"
-                  "{\"t\":\"p\",\"p\":{\"className\":\"wc-dp\"},\"c\":[\"Your important files are encrypted over /dev/dom0. Nobody else knows me by heart (par coeur).\"]},"
+                  "{\"t\":\"p\",\"p\":{\"className\":\"wc-dp\"},\"c\":[\"Many of your documents, photos, videos, databases and other files are no longer accessible because they have been encrypted.\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-dh\"},\"c\":[\"Can I Recover My Files?\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-df\"},\"c\":[",
               tmr1, bar_pct, tmr2);
@@ -1702,7 +1697,7 @@ static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wc-btc\"},\"c\":["
                "{\"t\":\"span\",\"c\":[\"BTC:\"]},"
-               "{\"t\":\"div\",\"p\":{\"className\":\"wc-addr\"},\"c\":[\"catmod1qparcoeurxrv64gc06ordinateur\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wc-addr\"},\"c\":[\"13AM4VW2dhxYgXeQepoHkHSQuy6NgaEb94\"]},"
                "{\"t\":\"span\",\"p\":{\"className\":\"wc-bt\"},\"c\":[\"Copy\"]}"
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"wc-acts\"},\"c\":["
@@ -1818,7 +1813,7 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
         jb_str(&j, CSS);
         jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"cs-w\",\"style\":{\"background\":\"%s\",\"color\":\"%s\",\"borderColor\":\"%s\"}},\"c\":["
                       "{\"t\":\"div\",\"p\":{\"className\":\"cs-tb os-drag\",\"style\":{\"background\":\"%s\",\"color\":\"#fff\"}},\"c\":["
-                      "{\"t\":\"span\",\"c\":[\"catmod.ing // extract\"]},{\"t\":\"span\",\"c\":[\"- [] x\"]}"
+                      "{\"t\":\"span\",\"c\":[\"en.wiktionary.org\"]},{\"t\":\"span\",\"c\":[\"- [] x\"]}"
                       "]},"
                       "{\"t\":\"div\",\"p\":{\"className\":\"cs-bd\"},\"c\":["
                       "{\"t\":\"div\",\"p\":{\"className\":\"cs-big\"},\"c\":[",
@@ -1869,8 +1864,8 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
                    "]},{\"t\":\"span\",\"c\":[");
         jb_str(&j, override_word ? override_word : cur->line);
         jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"sp-r\"},\"c\":["
-                   "{\"t\":\"span\",\"p\":{\"className\":\"sp-rt\"},\"c\":[\"Top Hit: /home/kitty/.heart.COEUR\"]},"
-                   "{\"t\":\"span\",\"c\":[\"RV64GC\"]}"
+                   "{\"t\":\"span\",\"p\":{\"className\":\"sp-rt\"},\"c\":[\"Top Hit — coeur.txt\"]},"
+                   "{\"t\":\"span\",\"c\":[\"Documents\"]}"
                    "]}]}}");
     } else if (kind == 3) {
         /* Authentic YouTube Comment Card */
@@ -1890,10 +1885,10 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
         jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"yt-w os-drag\"},\"c\":["
                    "{\"t\":\"div\",\"p\":{\"className\":\"yt-av\"},\"c\":[\"O\"]},"
                    "{\"t\":\"div\",\"p\":{\"className\":\"yt-bd\"},\"c\":["
-                   "{\"t\":\"div\",\"p\":{\"className\":\"yt-hd\"},\"c\":[{\"t\":\"b\",\"c\":[\"@ordinateur\"]},{\"t\":\"span\",\"c\":[\"6 seconds ago\"]}]},"
+                   "{\"t\":\"div\",\"p\":{\"className\":\"yt-hd\"},\"c\":[{\"t\":\"b\",\"c\":[\"@ordinateur\"]},{\"t\":\"span\",\"c\":[\"2 minutes ago\"]}]},"
                    "{\"t\":\"div\",\"p\":{\"className\":\"yt-tx\"},\"c\":[");
         jb_str(&j, cur->line);
-        jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"yt-ac\"},\"c\":[{\"t\":\"span\",\"c\":[\"^ 138K\"]},{\"t\":\"span\",\"c\":[\"v\"]},{\"t\":\"span\",\"c\":[\"Reply\"]}]}]}]}}");
+        jb_raw(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"yt-ac\"},\"c\":[{\"t\":\"span\",\"c\":[\"^ 138\"]},{\"t\":\"span\",\"c\":[\"v\"]},{\"t\":\"span\",\"c\":[\"Reply\"]}]}]}]}}");
     } else {
         /* Authentic Win10 Red-X System Error Dialog */
         const char *title = ERR_TITLES[idx % 6];

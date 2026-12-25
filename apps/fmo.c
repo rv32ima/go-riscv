@@ -725,37 +725,170 @@ static void set_computer_banner(int fd, mv_t *m, int idx) {
     m->banner_idx = idx;
     m->kick_env = 1.0f;
 
-    const char *tilt = (idx & 1) ? "2.2deg" : "-2.2deg";
-    const char *top_col = (idx & 1) ? "#5bcefa" : "#ff2a6d";
-    const char *bot_col = (idx & 1) ? "#ff2a6d" : "#5bcefa";
-
-    char css[2048];
-    snprintf(css, sizeof(css),
-        "@keyframes fmoBnIn%d{"
-        "0%%{opacity:0;transform:rotate(%s) scaleY(0.06) scaleX(1.12)}"
-        "9%%{opacity:1;transform:rotate(%s) scaleY(1.08) scaleX(1.0)}"
-        "17%%{opacity:1;transform:rotate(%s) scaleY(1.0) scaleX(1.0)}"
-        "84%%{opacity:1;transform:rotate(%s) scaleY(1.0) scaleX(1.0)}"
-        "100%%{opacity:0;transform:rotate(%s) scaleY(0.04) scaleX(1.06)}"
-        "}"
-        "@keyframes fmoBnTxt%d{"
-        "0%%{letter-spacing:0.32em;text-shadow:-12px 0 #5bcefa,12px 0 #ff2a6d,0 0 32px rgba(255,42,109,0.9)}"
-        "14%%{letter-spacing:0.11em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
-        "100%%{letter-spacing:0.13em;text-shadow:-4px 0 #5bcefa,4px 0 #ff2a6d,0 0 26px rgba(255,42,109,0.75)}"
-        "}"
-        ".fmo-bn-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;z-index:960}"
-        ".fmo-bn{width:108vw;padding:16px 12px;background:repeating-linear-gradient(0deg,rgba(255,255,255,0.04) 0px,rgba(255,255,255,0.04) 1px,transparent 1px,transparent 3px),linear-gradient(90deg,rgba(8,5,14,0.94) 0%%,rgba(28,6,22,0.96) 50%%,rgba(8,5,14,0.94) 100%%);border-top:2px solid %s;border-bottom:2px solid %s;box-shadow:0 0 36px rgba(255,42,109,0.55),0 0 72px rgba(91,206,250,0.28);transform-origin:center center;animation:fmoBnIn%d 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
-        ".fmo-bn-txt{font-size:clamp(1.15rem,5.2vw,5.2rem);font-weight:900;line-height:1.05;color:#ffffff;text-align:center;white-space:nowrap;user-select:none;animation:fmoBnTxt%d 1.32s ease-out forwards}",
-        idx, tilt, tilt, tilt, tilt, tilt, idx, top_col, bot_col, idx, idx);
-
+    char css[4096];
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
-    jb_str(&j, css);
-    jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn-wrap\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn\"},\"c\":["
-               "{\"t\":\"div\",\"p\":{\"className\":\"fmo-bn-txt\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
-               "]}]}}");
+
+    switch (idx % 9) {
+        case 0: /* 0:05.10 — Cut-out Magazine Ransom Note!! */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn0{0%%{opacity:0;transform:scale(1.16) rotate(-2deg)}10%%{opacity:1;transform:scale(1) rotate(0deg)}85%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.94)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-rn{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;padding:18px 26px;background:repeating-linear-gradient(-4deg,rgba(236,226,204,0.92) 0px,rgba(236,226,204,0.92) 2px,rgba(222,210,186,0.92) 2px,rgba(222,210,186,0.92) 5px);border:2px solid #2b241c;box-shadow:0 12px 38px rgba(0,0,0,0.72),6px 6px 0 rgba(0,0,0,0.45);animation:fmoBn0 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".rn-c{display:inline-block;padding:6px 14px;line-height:1;box-shadow:3px 4px 0 rgba(0,0,0,0.38);user-select:none}"
+                ".rn-1{background:#111;color:#fff;font-family:Georgia,'Times New Roman',serif;font-weight:900;font-size:clamp(2rem,5.4vw,4.6rem);transform:rotate(-5deg);border:2px solid #fff}"
+                ".rn-2{background:#d61f2c;color:#fff7e6;font-family:'Arial Black',Impact,sans-serif;font-weight:900;font-size:clamp(2.1rem,5.8vw,4.9rem);transform:rotate(3.4deg);letter-spacing:0.06em}"
+                ".rn-3{background:#ffe135;color:#111;font-family:'Courier New',monospace;font-weight:900;font-size:clamp(1.9rem,4.9vw,4.2rem);transform:rotate(-3.8deg);border:2px dashed #111}"
+                ".rn-4{background:#f7f2e7;color:#141414;font-family:Georgia,serif;font-style:italic;font-weight:900;font-size:clamp(2rem,5.5vw,4.7rem);transform:rotate(2.2deg);border-top:4px solid #141414;border-bottom:4px solid #141414}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-rn\"},\"c\":["
+                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-1\"},\"c\":[\"I\"]},"
+                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-2\"},\"c\":[\"LOVE\"]},"
+                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-3\"},\"c\":[\"MY\"]},"
+                       "{\"t\":\"span\",\"p\":{\"className\":\"rn-c rn-4\"},\"c\":[\"COMPUTER\"]}"
+                       "]}]}}");
+            break;
+
+        case 1: /* 0:46.25 — Classic Windows 98 / Win32 System Alert Dialog */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn1{0%%{opacity:0;transform:scale(0.84)}9%%{opacity:1;transform:scale(1.03)}16%%{opacity:1;transform:scale(1)}85%%{opacity:1;transform:scale(1)}100%%{opacity:0;transform:scale(0.95)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-98{width:min(820px,92vw);background:#c0c0c0;color:#000;font-family:'Segoe UI',Tahoma,Arial,sans-serif;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #404040;border-bottom:2px solid #404040;box-shadow:8px 8px 0 rgba(0,0,0,0.55);animation:fmoBn1 1.32s ease-out forwards}"
+                ".bn-98t{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;font-size:0.86rem;padding:4px 8px;display:flex;justify-content:space-between;align-items:center}"
+                ".bn-98x{background:#c0c0c0;color:#000;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #404040;border-bottom:1px solid #404040;padding:0 6px;font-weight:900;font-size:0.78rem}"
+                ".bn-98b{display:flex;align-items:center;justify-content:center;gap:18px;padding:24px 20px 18px}"
+                ".bn-98m{font-size:clamp(1.4rem,4.4vw,3.6rem);font-weight:900;letter-spacing:0.04em;color:#000}"
+                ".bn-98f{display:flex;justify-content:center;padding:0 0 14px}"
+                ".bn-98k{background:#c0c0c0;border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #404040;border-bottom:2px solid #404040;outline:1px dotted #000;outline-offset:-4px;padding:4px 36px;font-weight:700;font-size:0.82rem}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98t\"},\"c\":[{\"t\":\"span\",\"c\":[\"ordinateur.exe\"]},{\"t\":\"span\",\"p\":{\"className\":\"bn-98x\"},\"c\":[\"x\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98b\"},\"c\":["
+                       "{\"t\":\"svg\",\"p\":{\"width\":44,\"height\":44,\"viewBox\":\"0 0 32 32\"},\"c\":["
+                       "{\"t\":\"polygon\",\"p\":{\"points\":\"16,2 30,28 2,28\",\"fill\":\"#ffdd00\",\"stroke\":\"#000\",\"stroke-width\":2}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":14.6,\"y\":11,\"width\":2.8,\"height\":9,\"fill\":\"#000\"}},"
+                       "{\"t\":\"rect\",\"p\":{\"x\":14.6,\"y\":22,\"width\":2.8,\"height\":2.8,\"fill\":\"#000\"}}"
+                       "]},{\"t\":\"div\",\"p\":{\"className\":\"bn-98m\"},\"c\":[\"I LOVE MY COMPUTER\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-98f\"},\"c\":[{\"t\":\"span\",\"p\":{\"className\":\"bn-98k\"},\"c\":[\"OK\"]}]}"
+                       "]}]}}");
+            break;
+
+        case 2: /* 0:53.11 — Wikipedia Serif Headline + [citation needed] */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn2{0%%{opacity:0;transform:scaleY(0.1)}10%%{opacity:1;transform:scaleY(1)}85%%{opacity:1}100%%{opacity:0}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-wk{width:100vw;background:#ffffff;color:#000;border-top:3px solid #000;border-bottom:3px solid #000;padding:18px 28px;text-align:center;box-shadow:0 16px 48px rgba(0,0,0,0.65);animation:fmoBn2 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".bn-wkh{font-family:Georgia,'Linux Libertine','Times New Roman',serif;font-size:clamp(1.6rem,5.2vw,4.8rem);font-weight:400;line-height:1.05;border-bottom:1px solid #a2a9b1;padding-bottom:6px;display:inline-block}"
+                ".bn-wkc{font-family:Arial,sans-serif;font-size:clamp(0.7rem,1.2vw,1rem);color:#0645ad;vertical-align:super;margin-left:8px;font-style:italic}"
+                ".bn-wks{font-family:Arial,sans-serif;font-size:0.78rem;color:#54595d;margin-top:6px}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-wk\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-wkh\"},\"c\":[\"I Love My Computer\",{\"t\":\"span\",\"p\":{\"className\":\"bn-wkc\"},\"c\":[\"[citation needed]\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-wks\"},\"c\":[\"From Wikipedia, the free encyclopedia\"]}"
+                       "]}]}}");
+            break;
+
+        case 3: /* 0:59.97 — Early-2000s Rainbow Metallic WordArt! */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn3{0%%{opacity:0;transform:rotate(-8deg) scale(0.4)}14%%{opacity:1;transform:rotate(-3.2deg) scale(1.06)}22%%{opacity:1;transform:rotate(-3.2deg) scale(1)}85%%{opacity:1;transform:rotate(-3.2deg) scale(1)}100%%{opacity:0;transform:rotate(-1deg) scale(1.18)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-wa{font-family:Impact,'Arial Black',sans-serif;font-style:italic;font-weight:900;font-size:clamp(1.8rem,6.4vw,6.2rem);line-height:1;letter-spacing:0.03em;white-space:nowrap;padding:12px 24px;background:linear-gradient(180deg,#fff600 0%%,#ff2a85 38%%,#00e5ff 74%%,#ffffff 100%%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #100824;filter:drop-shadow(5px 5px 0 #1c0b3a) drop-shadow(0 0 24px rgba(255,42,133,0.75));animation:fmoBn3 1.32s cubic-bezier(0.16,1,0.3,1) forwards}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-wa\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
+                       "]}}");
+            break;
+
+        case 4: /* 1:06.83 — Phosphor-Green VCR / Camcorder OSD ("PLAY >") */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn4{0%%{opacity:0}6%%{opacity:1}88%%{opacity:1}100%%{opacity:0}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-vcr{width:100vw;padding:20px 32px;background:repeating-linear-gradient(0deg,rgba(0,0,0,0.92) 0px,rgba(0,0,0,0.92) 2px,rgba(8,28,12,0.92) 2px,rgba(8,28,12,0.92) 4px);border-top:2px solid #39ff14;border-bottom:2px solid #39ff14;font-family:'Courier New',Consolas,monospace;color:#39ff14;text-shadow:0 0 12px rgba(57,255,20,0.85);display:flex;flex-direction:column;gap:6px;animation:fmoBn4 1.32s linear forwards}"
+                ".bn-vcrt{display:flex;justify-content:space-between;font-size:clamp(0.75rem,1.4vw,1.1rem);letter-spacing:0.16em}"
+                ".bn-vcrm{font-size:clamp(1.4rem,5.2vw,4.9rem);font-weight:900;letter-spacing:0.12em;text-align:center;white-space:nowrap}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-vcr\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-vcrt\"},\"c\":[{\"t\":\"span\",\"c\":[\"PLAY >\"]},{\"t\":\"span\",\"c\":[\"SP  01:06  CH 06\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-vcrm\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
+                       "]}]}}");
+            break;
+
+        case 5: /* 2:08.30 — Classic #0000aa Windows BSOD Strip */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn5{0%%{opacity:0;transform:scaleY(0.15)}8%%{opacity:1;transform:scaleY(1)}86%%{opacity:1}100%%{opacity:0}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-bs{width:100vw;background:#0000aa;color:#ffffff;font-family:'Courier New',Consolas,monospace;padding:24px 28px;border-top:3px solid #ffffff;border-bottom:3px solid #ffffff;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 0 60px rgba(0,0,170,0.8);animation:fmoBn5 1.32s steps(6) forwards}"
+                ".bn-bsp{background:#aaaaaa;color:#0000aa;font-weight:900;padding:2px 12px;font-size:0.86rem;letter-spacing:0.12em}"
+                ".bn-bsm{font-size:clamp(1.4rem,5.1vw,4.7rem);font-weight:900;letter-spacing:0.08em;text-align:center;white-space:nowrap}"
+                ".bn-bss{font-size:clamp(0.68rem,1.1vw,0.92rem);color:#d0d8ff;letter-spacing:0.05em}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-bs\"},\"c\":["
+                       "{\"t\":\"span\",\"p\":{\"className\":\"bn-bsp\"},\"c\":[\"Windows\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-bsm\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-bss\"},\"c\":[\"A fatal exception 0E has occurred at 0028:C0011E36.\"]}"
+                       "]}]}}");
+            break;
+
+        case 6: /* 2:15.16 — Industrial Yellow/Black Hazard Caution Tape */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn6{0%%{opacity:0;transform:rotate(2.6deg) scaleX(1.18) scaleY(0.08)}10%%{opacity:1;transform:rotate(2.6deg) scale(1)}85%%{opacity:1;transform:rotate(2.6deg) scale(1)}100%%{opacity:0;transform:rotate(2.6deg) scaleY(0.05)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;z-index:960}"
+                ".bn-hz{width:110vw;background:#ffd400;color:#111111;border-top:12px solid #111;border-bottom:12px solid #111;box-shadow:0 12px 42px rgba(0,0,0,0.75);animation:fmoBn6 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".bn-hzt{height:12px;background:repeating-linear-gradient(-45deg,#111 0px,#111 16px,#ffd400 16px,#ffd400 32px)}"
+                ".bn-hzm{padding:12px 16px;font-family:Impact,'Arial Black',sans-serif;font-size:clamp(1.6rem,5.6vw,5.4rem);font-weight:900;letter-spacing:0.1em;text-align:center;white-space:nowrap}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hz\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hzt\"}},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hzm\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hzt\"}}"
+                       "]}]}}");
+            break;
+
+        case 7: /* 2:22.02 — Translucent Architectural HUD Wireframe (Act 11 Sky!) */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn7{0%%{opacity:0;letter-spacing:0.55em}16%%{opacity:1;letter-spacing:0.26em}84%%{opacity:1;letter-spacing:0.28em}100%%{opacity:0;letter-spacing:0.42em}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-hd{width:min(94vw,1120px);padding:24px 22px;background:rgba(12,18,44,0.44);backdrop-filter:blur(10px);border:1px solid rgba(154,180,255,0.88);box-shadow:0 0 42px rgba(122,152,255,0.38);display:flex;flex-direction:column;gap:8px}"
+                ".bn-hdc{display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:0.68rem;color:rgba(196,214,255,0.9)}"
+                ".bn-hdm{font-family:'Helvetica Neue',Arial,sans-serif;font-weight:300;font-size:clamp(1.2rem,3.9vw,3.6rem);color:#ffffff;text-align:center;white-space:nowrap;text-shadow:0 0 24px rgba(164,196,255,0.9);animation:fmoBn7 1.32s cubic-bezier(0.16,1,0.3,1) forwards}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hd\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hdc\"},\"c\":[{\"t\":\"span\",\"c\":[\"+ // 02:22\"]},{\"t\":\"span\",\"c\":[\"+\"]}]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hdm\"},\"c\":[\"I LOVE MY COMPUTER\"]},"
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-hdc\"},\"c\":[{\"t\":\"span\",\"c\":[\"+\"]},{\"t\":\"span\",\"c\":[\"NODE N77 +\"]}]}"
+                       "]}]}}");
+            break;
+
+        default: /* 2:28.88 — Stark Inverted Swiss Brutalist Black-on-White Flash */
+            snprintf(css, sizeof(css),
+                "@keyframes fmoBn8{0%%{opacity:0;transform:scale(1.08)}8%%{opacity:1;transform:scale(1)}85%%{opacity:1}100%%{opacity:0;transform:scale(0.96)}}"
+                ".bn-w{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:960}"
+                ".bn-sw{width:100vw;padding:24px 16px;background:#ffffff;color:#000000;box-shadow:0 0 90px rgba(255,255,255,0.85);animation:fmoBn8 1.32s cubic-bezier(0.16,1,0.3,1) forwards}"
+                ".bn-swm{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:900;font-size:clamp(1.6rem,6.1vw,6rem);letter-spacing:-0.04em;line-height:0.95;text-align:center;white-space:nowrap;text-shadow:-3px 0 #5bcefa,3px 0 #ff2a6d}");
+            jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-banner\",\"target\":\"overlay\",\"x\":0,\"y\":0,\"css\":");
+            jb_str(&j, css);
+            jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"bn-w\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-sw\"},\"c\":["
+                       "{\"t\":\"div\",\"p\":{\"className\":\"bn-swm\"},\"c\":[\"I LOVE MY COMPUTER\"]}"
+                       "]}]}}");
+            break;
+    }
+
     send_jb(fd, &j);
 }
 

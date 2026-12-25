@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"math"
+	"math/bits"
 	"syscall/js"
 
 	"github.com/rv32ima/go-riscv/internal/device"
@@ -56,6 +57,8 @@ func main() {
 		serialCB  js.Value
 		netTXCB   js.Value
 		vdomTXCB  js.Value
+		prevRegs  [32]uint64
+		regSnap   [128]byte
 	)
 
 	js.Global().Set("rvBoot", js.FuncOf(func(_ js.Value, args []js.Value) any {
@@ -155,6 +158,44 @@ func main() {
 			"jitEnabled":     jit != nil && jit.enabled,
 			"wfi":            mach.CPU.WFI,
 			"priv":           int(mach.CPU.Priv),
+		}
+	}))
+
+	// rvCpuSnapshot(dstUint8Array) packs x0..x31 into 32 RGBA texels (128 bytes) and returns live core scalars.
+	js.Global().Set("rvCpuSnapshot", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if mach == nil {
+			return nil
+		}
+		if len(args) >= 1 && !args[0].IsUndefined() && !args[0].IsNull() {
+			for i := 0; i < 32; i++ {
+				v := mach.CPU.X[i]
+				diff := v ^ prevRegs[i]
+				prevRegs[i] = v
+				off := i * 4
+				regSnap[off+0] = uint8(v)
+				regSnap[off+1] = uint8((v >> 8) ^ (v >> 24) ^ (v >> 40))
+				regSnap[off+2] = uint8(bits.OnesCount64(v) * 4)
+				flips := bits.OnesCount64(diff) * 6
+				if flips > 255 {
+					flips = 255
+				}
+				regSnap[off+3] = uint8(flips)
+			}
+			js.CopyBytesToJS(args[0], regSnap[:])
+		}
+		st := riscv.JITStats{}
+		if jit != nil {
+			st = jit.Stats()
+		}
+		pc := mach.CPU.PC
+		return map[string]any{
+			"pcLo":           float64(uint32(pc)),
+			"pcHi":           float64(uint32(pc >> 32)),
+			"priv":           int(mach.CPU.Priv),
+			"wfi":            mach.CPU.WFI,
+			"instret":        float64(mach.CPU.Instret),
+			"compiledBlocks": float64(st.CompiledBlocks),
+			"flushes":        float64(st.Flushes),
 		}
 	}))
 

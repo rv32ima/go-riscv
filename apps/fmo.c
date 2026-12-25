@@ -498,10 +498,11 @@ static const int NUM_DMESG_SCRIPT = (int)(sizeof(DMESG_SCRIPT) / sizeof(DMESG_SC
 #define BODY_DMESG 6
 #define BODY_SLSK  7
 #define BODY_GMAIL 8
-#define NUM_BODIES 9
+#define BODY_NOTE  9
+#define NUM_BODIES 10
 
 static const char *BODY_IDS[NUM_BODIES] = {
-    "fmo-stage", "fmo-irc", "fmo-heart", "fmo-wcry", "fmo-cups", "fmo-id", "fmo-dmesg", "fmo-slsk", "fmo-gmail",
+    "fmo-stage", "fmo-irc", "fmo-heart", "fmo-wcry", "fmo-cups", "fmo-id", "fmo-dmesg", "fmo-slsk", "fmo-gmail", "fmo-note",
 };
 
 typedef struct {
@@ -567,8 +568,10 @@ typedef struct {
     bool dmesg_open;
     bool slsk_open;
     bool gmail_open;
+    bool note_open;
     bool silence_open;
     bool end_open;
+    int last_type_len;
 
     float kick_env;
     float last_stage_scale;
@@ -876,61 +879,129 @@ static void render_irc_window(int fd, mv_t *m, bool include_geom) {
     send_jb(fd, &j);
 }
 
+static void get_typed_lyric(const mv_t *m, char *out, size_t cap, int *out_col) {
+    const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
+    int full_len = (int)strlen(cur->line);
+    int elapsed = m->cur_ms - cur->ms;
+    int n = (elapsed < 0) ? 1 : clamp_int(elapsed / 52 + 1, 1, full_len);
+    if (n > (int)cap - 4) n = (int)cap - 4;
+    memcpy(out, cur->line, (size_t)n);
+    out[n] = '|';
+    out[n + 1] = '\0';
+    if (out_col) *out_col = n + 1;
+}
+
 static void render_wcry_window(int fd, mv_t *m, bool include_geom) {
     if (!m->wcry_open) return;
     int left_s = (TRACK_DUR_MS - m->cur_ms) / 1000;
     if (left_s < 0) left_s = 0;
-    char tmr[24];
-    snprintf(tmr, sizeof(tmr), "00:00:%02d:%02d", left_s / 60, left_s % 60);
+    char tmr1[24], tmr2[24];
+    snprintf(tmr1, sizeof(tmr1), "02:23:%02d:%02d", left_s / 60, left_s % 60);
+    snprintf(tmr2, sizeof(tmr2), "06:23:%02d:%02d", left_s / 60, left_s % 60);
 
-    int bar_pct = clamp_int((m->cur_ms * 100) / TRACK_DUR_MS, 2, 100);
+    int bar_pct = clamp_int((m->cur_ms * 100) / TRACK_DUR_MS, 4, 100);
     const char *f0 = WCRY_FILES[(m->wcry_file_idx + 0) % NUM_WCRY_FILES];
     const char *f1 = WCRY_FILES[(m->wcry_file_idx + 1) % NUM_WCRY_FILES];
-    const char *f2 = WCRY_FILES[(m->wcry_file_idx + 2) % NUM_WCRY_FILES];
 
     static const char *CSS =
-        ".wc-r{background:#660d17;color:#fff;padding:8px;font-size:0.68rem;display:flex;flex-direction:column;gap:6px;overflow:hidden}"
-        ".wc-hd{display:flex;gap:8px;align-items:center;border:1px solid #d44;background:#44080f;padding:6px 8px}"
-        ".wc-lk{margin:0;font-size:0.54rem;line-height:1.1;color:#ffd0d6;flex-shrink:0}"
+        ".wc-w{background:#8b0c0c;color:#fff;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.66rem;border:1px solid #444;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".wc-tb{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;border-bottom:1px solid #c8c8c8;font-size:0.64rem}"
+        ".wc-tl{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}"
+        ".wc-cap{display:flex;height:100%}"
+        ".wc-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.68rem}"
+        ".wc-cb.x:hover{background:#e81123;color:#fff}"
+        ".wc-in{display:grid;grid-template-columns:138px minmax(0,1fr);gap:8px;padding:8px}"
+        ".wc-l{display:flex;flex-direction:column;gap:7px;align-items:center}"
+        ".wc-ico{width:64px;height:64px;border-radius:8px;background:#5e0808;border:1px solid #b83a3a;display:flex;align-items:center;justify-content:center}"
+        ".wc-box{width:100%;border:1px solid #d28a8a;background:#6b0a0a;padding:5px 4px;display:flex;flex-direction:column;gap:3px;text-align:center}"
+        ".wc-lbl{font-size:0.57rem;color:#ffd9d9;line-height:1.15}"
+        ".wc-tm{font-family:Consolas,'Courier New',monospace;font-size:0.78rem;font-weight:700;color:#ffe97a;font-variant-numeric:tabular-nums}"
+        ".wc-tr{height:6px;background:#260404;border:1px solid #a24242}"
+        ".wc-fl{height:100%;background:linear-gradient(90deg,#39c24a,#e6d438,#e03131)}"
+        ".wc-r{display:flex;flex-direction:column;gap:6px;min-width:0}"
+        ".wc-top{display:flex;align-items:center;justify-content:space-between;gap:6px}"
         ".wc-ti{font-size:0.84rem;font-weight:700;color:#fff}"
-        ".wc-sub{font-size:0.61rem;color:#ffb8c2;margin-top:2px}"
-        ".wc-g{display:grid;grid-template-columns:132px minmax(0,1fr);gap:6px}"
-        ".wc-box{border:1px solid #c6404d;background:#34060c;padding:6px;display:flex;flex-direction:column;gap:4px}"
-        ".wc-tm{font-size:0.86rem;font-weight:700;font-variant-numeric:tabular-nums;color:#ffeb7a;text-align:center}"
-        ".wc-tr{height:6px;background:#1e0407;border:1px solid #942934}"
-        ".wc-fl{height:100%;background:#ff2a6d}"
-        ".wc-log{margin:0;background:#100407;border:1px solid #9c2b37;padding:5px 6px;font-size:0.6rem;line-height:1.45;color:#ffccd5;white-space:pre-wrap;word-break:break-all}"
-        ".wc-ft{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.61rem;border:1px solid #c6404d;background:#34060c;padding:4px 7px;color:#ffd8de}";
+        ".wc-lang{background:#f0f0f0;color:#111;border:1px solid #888;padding:1px 6px;font-size:0.59rem}"
+        ".wc-docw{display:flex;background:#fff;color:#111;border:2px inset #b0b0b0;height:112px;overflow:hidden}"
+        ".wc-doc{flex:1;padding:6px 7px;font-size:0.61rem;line-height:1.36;overflow:hidden}"
+        ".wc-dh{font-weight:700;color:#111;font-size:0.66rem;margin-bottom:2px}"
+        ".wc-dp{margin:0 0 5px;color:#222}"
+        ".wc-df{font-family:Consolas,monospace;font-size:0.56rem;color:#8b0c0c;background:#f7ecec;padding:2px 4px;border:1px solid #e2c4c4}"
+        ".wc-sb{width:13px;background:#f0f0f0;border-left:1px solid #d4d4d4;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:1px 0;color:#555;font-size:0.48rem}"
+        ".wc-sbt{width:9px;height:38px;background:#c4c4c4}"
+        ".wc-btc{display:flex;align-items:center;gap:4px;border:1px solid #d28a8a;background:#6b0a0a;padding:4px 6px;font-size:0.59rem}"
+        ".wc-addr{flex:1;background:#fff;color:#111;border:1px inset #aaa;padding:2px 5px;font-family:Consolas,monospace;font-size:0.58rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+        ".wc-bt{background:#e1e1e1;color:#111;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #666;border-bottom:1px solid #666;padding:3px 10px;font-weight:700;font-size:0.63rem;text-align:center}"
+        ".wc-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}";
 
-    char log_txt[384];
-    snprintf(log_txt, sizeof(log_txt), "[+] %s\n[+] %s\n[+] %s", f0, f1, f2);
+    char files_ln[220];
+    snprintf(files_ln, sizeof(files_ln), "%s · %s (%d files)", f0, f1, m->wcry_count);
 
     body_t *wb = &m->bodies[BODY_WCRY];
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-wcry\",\"flush\":true,\"title\":\"Wana Decrypt0r 2.0\"");
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-wcry\",\"flush\":true,\"frameless\":true,\"title\":\"Wana Decrypt0r 2.0\"");
     if (include_geom) {
         jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)wb->base_x, (int)wb->base_y, (int)wb->w);
     }
-    jb_raw(&j, ",\"borderColor\":\"#ff2a6d\",\"background\":\"#660d17\",\"headerBg\":\"#44080f\",\"headerBorder\":\"#ff2a6d\",\"headerColor\":\"#fff\",\"css\":");
+    jb_raw(&j, ",\"css\":");
     jb_str(&j, CSS);
-    jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"wc-r\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-hd\"},\"c\":["
-                  "{\"t\":\"pre\",\"p\":{\"className\":\"wc-lk\"},\"c\":[\"  .---.\\n /|_|_|\\\\\\n| COEUR |\\n '-----'\"]},"
-                  "{\"t\":\"div\",\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-ti\"},\"c\":[\"Ooops, your heart is encrypted!\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-sub\"},\"c\":[\"files: %d · /dev/dom0 · kitty@catmod.ing\"]}"
+    jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"wc-w\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-tb os-drag\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-tl\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":13,\"height\":13,\"viewBox\":\"0 0 16 16\"},\"c\":["
+                  "{\"t\":\"rect\",\"p\":{\"x\":3,\"y\":7,\"width\":10,\"height\":8,\"rx\":1,\"fill\":\"#b81414\"}},"
+                  "{\"t\":\"path\",\"p\":{\"d\":\"M5 7V5a3 3 0 0 1 6 0v2\",\"fill\":\"none\",\"stroke\":\"#b81414\",\"stroke-width\":2}}"
+                  "]},\"Wana Decrypt0r 2.0\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-cap\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb\"},\"c\":[\"-\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb\"},\"c\":[\"[]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-cb x\"},\"c\":[\"x\"]}"
                   "]}]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-g\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-in\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-l\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-ico\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":38,\"height\":38,\"viewBox\":\"0 0 24 24\"},\"c\":["
+                  "{\"t\":\"rect\",\"p\":{\"x\":4,\"y\":10,\"width\":16,\"height\":11,\"rx\":2,\"fill\":\"#ffffff\"}},"
+                  "{\"t\":\"path\",\"p\":{\"d\":\"M7 10V7a5 5 0 0 1 10 0v3\",\"fill\":\"none\",\"stroke\":\"#ffffff\",\"stroke-width\":2.6}},"
+                  "{\"t\":\"circle\",\"p\":{\"cx\":12,\"cy\":15,\"r\":1.6,\"fill\":\"#8b0c0c\"}},"
+                  "{\"t\":\"rect\",\"p\":{\"x\":11.2,\"y\":15.5,\"width\":1.6,\"height\":3.2,\"fill\":\"#8b0c0c\"}}"
+                  "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-box\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"style\":{\"fontSize\":\"0.6rem\",\"color\":\"#ffb8c2\",\"textAlign\":\"center\"}},\"c\":[\"time remaining\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-lbl\"},\"c\":[\"Payment will be raised on\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-tm\"},\"c\":[\"%s\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"wc-tr\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"wc-fl\",\"style\":{\"width\":\"%d%%\"}}}]}"
                   "]},"
-                  "{\"t\":\"pre\",\"p\":{\"className\":\"wc-log\"},\"c\":[",
-              m->wcry_count, tmr, bar_pct);
-    jb_str(&j, log_txt);
-    jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"wc-ft\"},\"c\":[{\"t\":\"span\",\"c\":[\"key: par_coeur\"]},{\"t\":\"span\",\"c\":[\"catmod.ing\"]}]}]}}");
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-box\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-lbl\"},\"c\":[\"Your files will be lost on\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-tm\"},\"c\":[\"%s\"]}"
+                  "]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-r\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-top\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-ti\"},\"c\":[\"Ooops, your important files are encrypted!\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"wc-lang\"},\"c\":[\"English v\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-docw\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-doc\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-dh\"},\"c\":[\"What Happened to My Computer?\"]},"
+                  "{\"t\":\"p\",\"p\":{\"className\":\"wc-dp\"},\"c\":[\"Your important files are encrypted over /dev/dom0. Nobody else knows me by heart (par coeur).\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-dh\"},\"c\":[\"Can I Recover My Files?\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"wc-df\"},\"c\":[",
+              tmr1, bar_pct, tmr2);
+    jb_str(&j, files_ln);
+    jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"wc-sb\"},\"c\":[\"^\",{\"t\":\"div\",\"p\":{\"className\":\"wc-sbt\"}},\"v\"]}"
+               "]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wc-btc\"},\"c\":["
+               "{\"t\":\"span\",\"c\":[\"BTC:\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wc-addr\"},\"c\":[\"catmod1qparcoeurxrv64gc06ordinateur\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"wc-bt\"},\"c\":[\"Copy\"]}"
+               "]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wc-acts\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"wc-bt\"},\"c\":[\"Check Payment\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"wc-bt\"},\"c\":[\"Decrypt\"]}"
+               "]}"
+               "]}]}]}}");
     send_jb(fd, &j);
 }
 
@@ -1000,9 +1071,14 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
     }
 
     static const char *CSS =
-        ".sq-r{background:#f0f0f0;color:#111;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:0.62rem;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".sq-r{background:#f0f0f0;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.62rem;border:1px solid #8c8c8c;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".sq-wbar{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;border-bottom:1px solid #e0e0e0;font-size:0.63rem}"
+        ".sq-wl{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}"
+        ".sq-cap{display:flex;height:100%}"
+        ".sq-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.66rem}"
+        ".sq-cb.x:hover{background:#e81123;color:#fff}"
         ".sq-tb{display:flex;align-items:center;gap:8px;padding:3px 6px;background:#f0f0f0;border-bottom:1px solid #d4d4d4;white-space:nowrap;overflow:hidden}"
-        ".sq-av{background:#e1e1e1;border:1px solid #adadad;padding:1px 7px;color:#111;font-weight:600;font-size:0.6rem}"
+        ".sq-av{background:#e6e6e6;border:1px solid #adadad;padding:1px 7px;color:#111;font-weight:600;font-size:0.6rem;display:inline-flex;align-items:center;gap:4px}"
         ".sq-ti{color:#222;font-size:0.59rem}"
         ".sq-t1{display:flex;align-items:flex-end;gap:1px;padding:4px 6px 0;background:#f0f0f0}"
         ".sq-tab{padding:2px 7px;background:#e4e4e4;color:#222;border:1px solid #bdbdbd;border-bottom:none;font-size:0.6rem}"
@@ -1015,7 +1091,10 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
         ".sq-btn{background:#e6e6e6;border:1px solid #a0a0a0;padding:2px 8px;color:#111;font-size:0.59rem;white-space:nowrap}"
         ".sq-t3{display:flex;align-items:flex-end;border-bottom:1px solid #b8b8b8}"
         ".sq-qtab{padding:2px 7px;background:#fff;border:1px solid #b8b8b8;border-bottom:none;margin-bottom:-1px;font-size:0.59rem;font-weight:600;color:#111}"
-        ".sq-tree{background:#fff;border:1px solid #b8b8b8;border-top:none;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}"
+        ".sq-treew{display:flex;background:#fff;border:1px solid #b8b8b8;border-top:none}"
+        ".sq-tree{flex:1;min-width:0;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}"
+        ".sq-scb{width:13px;background:#f0f0f0;border-left:1px solid #d4d4d4;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:1px 0;color:#555;font-size:0.46rem}"
+        ".sq-sct{width:9px;height:44px;background:#cdcdcd}"
         ".sq-hd,.sq-tr{display:grid;grid-template-columns:72px 24px 36px 104px minmax(0,1fr) 56px 86px;gap:4px;align-items:center;padding:1.5px 5px;font-size:0.58rem;white-space:nowrap}"
         ".sq-hd{background:#f4f4f4;color:#222;border-bottom:1px solid #cfcfcf;padding:2px 5px}"
         ".sq-hd span{border-right:1px solid #d8d8d8;padding-right:3px;overflow:hidden;text-overflow:ellipsis}"
@@ -1029,15 +1108,28 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
     body_t *sb = &m->bodies[BODY_SLSK];
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-slsk\",\"flush\":true,\"title\":\"SoulseekQt build 2024.2.1 [kitty]\"");
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-slsk\",\"flush\":true,\"frameless\":true,\"title\":\"SoulseekQt build 2024.2.1 [kitty]\"");
     if (include_geom) {
         jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)sb->base_x, (int)sb->base_y, (int)sb->w);
     }
-    jb_raw(&j, ",\"borderColor\":\"#a8a8a8\",\"background\":\"#f0f0f0\",\"headerBg\":\"#ffffff\",\"headerBorder\":\"#d4d4d4\",\"headerColor\":\"#111111\",\"css\":");
+    jb_raw(&j, ",\"css\":");
     jb_str(&j, CSS);
     jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"sq-r\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-wbar os-drag\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-wl\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":13,\"height\":13,\"viewBox\":\"0 0 16 16\"},\"c\":["
+                  "{\"t\":\"path\",\"p\":{\"d\":\"M2 10 L7 3 L10 7 L14 4 L11 12 L6 10 L3 13 Z\",\"fill\":\"#2a62d8\"}}"
+                  "]},\"SoulseekQt build 2024.2.1 [kitty]\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-cap\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb\"},\"c\":[\"-\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb\"},\"c\":[\"[]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-cb x\"},\"c\":[\"x\"]}"
+                  "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-tb\"},\"c\":["
-                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-av\"},\"c\":[\"Available\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"sq-av\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":10,\"height\":10,\"viewBox\":\"0 0 16 16\"},\"c\":["
+                  "{\"t\":\"path\",\"p\":{\"d\":\"M2 10 L7 3 L10 7 L14 4 L11 12 L6 10 L3 13 Z\",\"fill\":\"#2a62d8\"}}"
+                  "]},\"Available\"]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Order by Available [on]\"]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Order by Fastest\"]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-ti\"},\"c\":[\"Expand Folders [on]\"]},"
@@ -1067,7 +1159,8 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                "]},"
                "{\"t\":\"div\",\"p\":{\"className\":\"sq-t3\"},\"c\":[{\"t\":\"div\",\"p\":{\"className\":\"sq-qtab\"},\"c\":[");
     jb_str(&j, qtab);
-    jb_printf(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"sq-tree\"},\"c\":["
+    jb_printf(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"sq-treew\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-tree\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-hd\"},\"c\":["
                   "{\"t\":\"span\",\"c\":[\"User\"]},{\"t\":\"span\",\"c\":[\"Free\"]},{\"t\":\"span\",\"c\":[\"K/s\"]},"
                   "{\"t\":\"span\",\"c\":[\"Folder\"]},{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Size\"]},{\"t\":\"span\",\"c\":[\"Attributes\"]}"
@@ -1101,6 +1194,8 @@ static void render_slsk_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"span\",\"c\":[\"[2025] par_coeur/...\"]},{\"t\":\"span\",\"c\":[\"06 Fuck Mon Ordinateur.flac\"]},{\"t\":\"span\",\"p\":{\"className\":\"sq-sz\"},\"c\":[\"38,409,216\"]},{\"t\":\"span\",\"c\":[\"24/96, 3m05s\"]}"
                   "]}"
                   "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"sq-scb\"},\"c\":[\"^\",{\"t\":\"div\",\"p\":{\"className\":\"sq-sct\"}},\"v\"]}"
+                  "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"sq-ft\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"Filter Help\"]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"sq-btn\"},\"c\":[\"-- saved filters v\"]},"
@@ -1128,60 +1223,92 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
     fmt_mmss(m->cur_ms, cur_ts, sizeof(cur_ts));
 
     static const char *CSS =
-        ".gm-r{background:#ffffff;color:#202124;font-size:0.64rem;display:flex;flex-direction:column;user-select:none;overflow:hidden;position:relative}"
-        ".gm-tabs{display:flex;align-items:flex-end;gap:2px;padding:5px 6px 0;background:#dee1e6}"
-        ".gm-tab{padding:4px 9px;background:#cfd4dc;color:#4a4e54;border-radius:6px 6px 0 0;font-size:0.6rem;max-width:176px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
-        ".gm-tab.on{background:#ffffff;color:#202124;font-weight:700}"
-        ".gm-nav{display:flex;align-items:center;gap:6px;padding:4px 7px;background:#ffffff;border-bottom:1px solid #dadce0}"
-        ".gm-nb{color:#5f6368;font-size:0.65rem;letter-spacing:0.15em;white-space:nowrap}"
-        ".gm-url{flex:1;background:#f1f3f4;border-radius:12px;padding:2px 9px;color:#3c4043;font-size:0.61rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".gm-r{background:#ffffff;color:#202124;font-family:Arial,Roboto,-apple-system,sans-serif;font-size:0.64rem;border:1px solid #888;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".gm-tabs{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 0 0 6px;background:#dee1e6}"
+        ".gm-tl{display:flex;align-items:flex-end;gap:2px;min-width:0;overflow:hidden}"
+        ".gm-tab{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;background:#cfd4dc;color:#4a4e54;border-radius:7px 7px 0 0;font-size:0.59rem;max-width:196px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+        ".gm-tab.on{background:#ffffff;color:#202124;font-weight:600}"
+        ".gm-cap{display:flex;align-self:stretch;margin-top:-4px}"
+        ".gm-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#3c4043;font-size:0.65rem}"
+        ".gm-cb.x:hover{background:#e81123;color:#fff}"
+        ".gm-nav{display:flex;align-items:center;gap:6px;padding:4px 8px;background:#ffffff;border-bottom:1px solid #dadce0}"
+        ".gm-ic{display:inline-flex;align-items:center;gap:6px;color:#5f6368}"
+        ".gm-url{flex:1;background:#f1f3f4;border-radius:12px;padding:2px 9px;color:#3c4043;font-size:0.6rem;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}"
         ".gm-av{background:#d93025;color:#fff;font-size:0.57rem;font-weight:700;padding:2px 6px;border-radius:9px}"
-        ".gm-body{display:grid;grid-template-columns:86px minmax(0,1fr);background:#f6f8fc;min-height:224px}"
-        ".gm-sb{padding:7px 5px;display:flex;flex-direction:column;gap:3px;border-right:1px solid #e8eaed}"
-        ".gm-cmp{background:#c2e7ff;color:#001d35;font-weight:700;padding:4px 7px;border-radius:10px;text-align:center;margin-bottom:4px;font-size:0.61rem}"
-        ".gm-mi{padding:3px 6px;border-radius:10px;color:#444746;font-size:0.6rem;display:flex;justify-content:space-between}"
+        ".gm-ghd{display:flex;align-items:center;gap:10px;padding:5px 8px;background:#f6f8fc;border-bottom:1px solid #e8eaed}"
+        ".gm-logo{display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;font-weight:700;color:#444746}"
+        ".gm-sbar{flex:1;background:#eaf1fb;color:#5f6368;border-radius:14px;padding:3px 10px;font-size:0.61rem}"
+        ".gm-body{display:grid;grid-template-columns:86px minmax(0,1fr);background:#f6f8fc;min-height:208px}"
+        ".gm-sb{padding:6px 5px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #e8eaed}"
+        ".gm-cmp{background:#c2e7ff;color:#001d35;font-weight:700;padding:5px 7px;border-radius:12px;text-align:center;margin-bottom:5px;font-size:0.61rem;box-shadow:0 1px 2px rgba(0,0,0,0.12)}"
+        ".gm-mi{padding:3px 7px;border-radius:10px;color:#444746;font-size:0.6rem;display:flex;justify-content:space-between}"
         ".gm-mi.on{background:#d3e3fd;color:#041e49;font-weight:700}"
         ".gm-main{display:flex;flex-direction:column;justify-content:space-between;background:#ffffff;min-width:0}"
         ".gm-list{display:flex;flex-direction:column;min-width:0}"
-        ".gm-row{display:grid;grid-template-columns:76px minmax(0,1fr) 34px;gap:6px;align-items:center;padding:4px 8px;border-bottom:1px solid #eceff1;font-size:0.62rem}"
+        ".gm-row{display:grid;grid-template-columns:22px 72px minmax(0,1fr) 34px;gap:5px;align-items:center;padding:4px 8px;border-bottom:1px solid #eceff1;font-size:0.61rem}"
         ".gm-row.un{background:#f2f6fc;font-weight:700}"
         ".gm-row.hi{background:#fce8ee;font-weight:700;border-left:2px solid #d93025}"
+        ".gm-chk{color:#9aa0a6;font-size:0.58rem}"
         ".gm-fr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
         ".gm-sbj{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#202124}"
-        ".gm-sn{color:#5f6368;font-weight:400}"
-        ".gm-tm{color:#5f6368;font-size:0.58rem;text-align:right;font-variant-numeric:tabular-nums}"
-        ".gm-cbox{margin:6px 8px 6px auto;width:min(316px,calc(100% - 14px));background:#fff;border:1px solid #c7cdd6;border-radius:6px 6px 0 0;box-shadow:0 3px 10px rgba(0,0,0,0.18);display:flex;flex-direction:column;overflow:hidden}"
-        ".gm-chd{background:#404040;color:#fff;padding:3px 8px;font-size:0.6rem;font-weight:700;display:flex;justify-content:space-between}"
-        ".gm-cto{padding:2px 8px;border-bottom:1px solid #eceff1;color:#5f6368;font-size:0.58rem;display:flex;justify-content:space-between}"
-        ".gm-cmsg{padding:6px 8px;color:#111;font-size:0.66rem;font-weight:600;line-height:1.35;min-height:28px;background:#fff}"
+        ".gm-tm{color:#5f6368;font-size:0.57rem;text-align:right;font-variant-numeric:tabular-nums}"
+        ".gm-cbox{margin:5px 8px 5px auto;width:min(324px,calc(100% - 14px));background:#fff;border:1px solid #c7cdd6;border-radius:6px 6px 0 0;box-shadow:0 3px 10px rgba(0,0,0,0.22);display:flex;flex-direction:column;overflow:hidden}"
+        ".gm-chd{background:#404040;color:#fff;padding:3px 8px;font-size:0.59rem;font-weight:700;display:flex;justify-content:space-between}"
+        ".gm-cto{padding:2px 8px;border-bottom:1px solid #eceff1;color:#5f6368;font-size:0.57rem;display:flex;justify-content:space-between}"
+        ".gm-cmsg{padding:6px 8px;color:#111;font-size:0.66rem;font-weight:500;line-height:1.35;min-height:26px;background:#fff}"
         ".gm-cft{padding:3px 8px 5px;display:flex;align-items:center;justify-content:space-between}"
-        ".gm-send{background:#0b57d0;color:#fff;font-weight:700;font-size:0.59rem;padding:2px 10px;border-radius:10px}"
-        ".gm-dr{color:#747775;font-size:0.57rem}";
+        ".gm-send{background:#0b57d0;color:#fff;font-weight:700;font-size:0.58rem;padding:2px 11px;border-radius:10px}"
+        ".gm-dr{color:#747775;font-size:0.56rem}";
 
     body_t *gb = &m->bodies[BODY_GMAIL];
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-gmail\",\"flush\":true,\"title\":\"Chrome // Inbox (%d) - kitty@catmod.ing\"", unread);
+    jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-gmail\",\"flush\":true,\"frameless\":true,\"title\":\"Chrome // Inbox (%d) - kitty@catmod.ing\"", unread);
     if (include_geom) {
         jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)gb->base_x, (int)gb->base_y, (int)gb->w);
     }
-    jb_raw(&j, ",\"borderColor\":\"#8ab4f8\",\"background\":\"#ffffff\",\"headerBg\":\"#202124\",\"headerBorder\":\"#3c4043\",\"headerColor\":\"#e8eaed\",\"css\":");
+    jb_raw(&j, ",\"css\":");
     jb_str(&j, CSS);
     jb_printf(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"gm-r\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tabs\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab on\"},\"c\":[\"Inbox (%d) - Gmail\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tabs os-drag\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tl\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab on\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":12,\"height\":10,\"viewBox\":\"0 0 16 12\"},\"c\":["
+                  "{\"t\":\"rect\",\"p\":{\"x\":0.5,\"y\":0.5,\"width\":15,\"height\":11,\"rx\":1.5,\"fill\":\"#fff\",\"stroke\":\"#dadce0\"}},"
+                  "{\"t\":\"path\",\"p\":{\"d\":\"M1.5 11V2l6.5 5 6.5-5v9\",\"fill\":\"none\",\"stroke\":\"#ea4335\",\"stroke-width\":2.2}}"
+                  "]},\"Inbox (%d) - kitty@catmod.ing\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab\"},\"c\":[\"catmod.ing\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab\"},\"c\":[\"Last.fm\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-tab\"},\"c\":[\"+\"]}"
                   "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-cap\"},\"c\":["
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb\"},\"c\":[\"-\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb\"},\"c\":[\"[]\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-cb x\"},\"c\":[\"x\"]}"
+                  "]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-nav\"},\"c\":["
-                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-nb\"},\"c\":[\"< > R\"]},"
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-url\"},\"c\":[\"https://mail.google.com/mail/u/0/#inbox\"]},"
+                  "{\"t\":\"span\",\"p\":{\"className\":\"gm-ic\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M13 8H4M8 4L4 8l4 4\",\"fill\":\"none\",\"stroke\":\"#5f6368\",\"stroke-width\":1.8}}]},"
+                  "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M3 8h9M8 4l4 4-4 4\",\"fill\":\"none\",\"stroke\":\"#bdc1c6\",\"stroke-width\":1.8}}]},"
+                  "{\"t\":\"svg\",\"p\":{\"width\":11,\"height\":11,\"viewBox\":\"0 0 16 16\"},\"c\":[{\"t\":\"path\",\"p\":{\"d\":\"M13 8a5 5 0 1 1-1.5-3.5M13 2v3.5h-3.5\",\"fill\":\"none\",\"stroke\":\"#5f6368\",\"stroke-width\":1.7}}]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-url\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":10,\"height\":10,\"viewBox\":\"0 0 16 16\"},\"c\":["
+                  "{\"t\":\"rect\",\"p\":{\"x\":3,\"y\":7,\"width\":10,\"height\":7,\"rx\":1.5,\"fill\":\"#5f6368\"}},"
+                  "{\"t\":\"path\",\"p\":{\"d\":\"M5 7V5a3 3 0 0 1 6 0v2\",\"fill\":\"none\",\"stroke\":\"#5f6368\",\"stroke-width\":1.8}}"
+                  "]},\"mail.google.com/mail/u/0/#inbox\"]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-av\"},\"c\":[\"K\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-ghd\"},\"c\":["
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-logo\"},\"c\":["
+                  "{\"t\":\"svg\",\"p\":{\"width\":15,\"height\":12,\"viewBox\":\"0 0 16 12\"},\"c\":["
+                  "{\"t\":\"path\",\"p\":{\"d\":\"M1.5 11V2l6.5 5 6.5-5v9\",\"fill\":\"none\",\"stroke\":\"#ea4335\",\"stroke-width\":2.4}}"
+                  "]},\"Gmail\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-sbar\"},\"c\":[\"Search mail\"]}"
                   "]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-body\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-sb\"},\"c\":["
-                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-cmp\"},\"c\":[\"Compose\"]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"gm-cmp\"},\"c\":[\"+ Compose\"]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi on\"},\"c\":[{\"t\":\"span\",\"c\":[\"Inbox\"]},{\"t\":\"span\",\"c\":[\"%d\"]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Starred\"]},{\"t\":\"span\",\"c\":[\"6\"]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-mi\"},\"c\":[{\"t\":\"span\",\"c\":[\"Sent\"]},{\"t\":\"span\",\"c\":[\"\"]}]},"
@@ -1191,7 +1318,7 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-list\"},\"c\":[",
               unread, unread);
 
-    /* Render the 4 most recent live lyric cues as incoming/sent emails! */
+    /* Render the 4 most recent live lyric cues as incoming/sent emails with real checkboxes */
     int shown = 0;
     for (int i = m->irc_n - 1; i >= 0 && shown < 4; i--) {
         const irc_msg_t *ln = &m->irc[i];
@@ -1201,6 +1328,7 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
         const char *sender = from_ordi ? "ordinateur" : (strcmp(ln->nick, "kitty") == 0 ? "me, ordi" : "sys@catmod");
         if (shown > 0) jb_raw(&j, ",");
         jb_printf(&j, "{\"t\":\"div\",\"p\":{\"className\":\"%s\"},\"c\":["
+                      "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":[\"[] *\"]},"
                       "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[", cls);
         jb_str(&j, sender);
         jb_raw(&j, "]},{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[");
@@ -1212,26 +1340,103 @@ static void render_gmail_window(int fd, mv_t *m, bool include_geom) {
     }
     if (shown == 0) {
         jb_raw(&j, "{\"t\":\"div\",\"p\":{\"className\":\"gm-row hi\"},\"c\":["
+                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-chk\"},\"c\":[\"[] *\"]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-fr\"},\"c\":[\"ordinateur\"]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-sbj\"},\"c\":[\"06 // fuck mon ordinateur\"]},"
                    "{\"t\":\"span\",\"p\":{\"className\":\"gm-tm\"},\"c\":[\"00:00\"]}]}");
     }
 
-    /* Live Gmail Compose Box docked at bottom-right typing the current lyric to ordinateur@catmod.ing! */
+    /* Live character-by-character Gmail Compose Box docked at bottom-right! */
     char compose_txt[160];
-    snprintf(compose_txt, sizeof(compose_txt), "%s _", cur->line);
+    get_typed_lyric(m, compose_txt, sizeof(compose_txt), NULL);
 
     jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"gm-cbox\"},\"c\":["
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-chd\"},\"c\":[{\"t\":\"span\",\"c\":[\"%s\"]},{\"t\":\"span\",\"c\":[\"- ^ x\"]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-cto\"},\"c\":[{\"t\":\"span\",\"c\":[\"To: ordinateur@catmod.ing\"]},{\"t\":\"span\",\"c\":[\"Re: par coeur\"]}]},"
                   "{\"t\":\"div\",\"p\":{\"className\":\"gm-cmsg\"},\"c\":[",
-              replying ? "New Message (incoming)" : "New Message");
+              replying ? "New Message (reply)" : "New Message");
     jb_str(&j, compose_txt);
     jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"gm-cft\"},\"c\":["
                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-send\"},\"c\":[\"Send\"]},"
                   "{\"t\":\"span\",\"p\":{\"className\":\"gm-dr\"},\"c\":[\"Draft saved · %s\"]}"
                   "]}]}]}]}]}}",
               cur_ts);
+    send_jb(fd, &j);
+}
+
+static void render_note_window(int fd, mv_t *m, bool include_geom) {
+    if (!m->note_open) return;
+
+    char typed[160];
+    int col = 1;
+    get_typed_lyric(m, typed, sizeof(typed), &col);
+
+    /* Build crisp plain-text Notepad buffer: last 4 lines + live character-by-character current line! */
+    char doc[1024];
+    size_t dlen = 0;
+    doc[0] = '\0';
+    int start = m->irc_n > 5 ? m->irc_n - 5 : 0;
+    int end = m->irc_n > 0 ? m->irc_n - 1 : 0;
+    int line_no = 1;
+    for (int i = start; i < end && dlen + 96 < sizeof(doc); i++) {
+        int w = snprintf(doc + dlen, sizeof(doc) - dlen, "%s\n", m->irc[i].text);
+        if (w > 0) dlen += (size_t)w;
+        line_no++;
+    }
+    snprintf(doc + dlen, sizeof(doc) - dlen, "%s", typed);
+
+    static const char *CSS =
+        ".np-w{background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.63rem;border:1px solid #8c8c8c;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".np-tb{background:#fff;color:#111;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:7px;font-size:0.63rem}"
+        ".np-tl{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}"
+        ".np-cap{display:flex;height:100%}"
+        ".np-cb{width:28px;display:flex;align-items:center;justify-content:center;color:#222;font-size:0.66rem}"
+        ".np-cb.x:hover{background:#e81123;color:#fff}"
+        ".np-mn{display:flex;gap:12px;padding:2px 8px 3px;background:#fff;border-bottom:1px solid #ececec;font-size:0.6rem;color:#111}"
+        ".np-bd{display:flex;height:132px;background:#fff}"
+        ".np-tx{flex:1;margin:0;padding:7px 9px;font-family:Consolas,'Courier New',monospace;font-size:0.74rem;line-height:1.48;color:#000;white-space:pre-wrap;word-break:break-word;overflow:hidden}"
+        ".np-sb{width:13px;background:#f0f0f0;border-left:1px solid #d8d8d8;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:1px 0;color:#666;font-size:0.46rem}"
+        ".np-st{width:9px;height:42px;background:#cdcdcd}"
+        ".np-ft{display:flex;justify-content:flex-end;gap:14px;padding:2px 9px;background:#f0f0f0;border-top:1px solid #d8d8d8;color:#333;font-size:0.57rem;font-variant-numeric:tabular-nums}";
+
+    body_t *nb = &m->bodies[BODY_NOTE];
+    jbuf_t j;
+    jb_init(&j, g_jbuf, sizeof(g_jbuf));
+    jb_raw(&j, "{\"op\":\"mount\",\"id\":\"fmo-note\",\"flush\":true,\"frameless\":true,\"title\":\"*coeur.txt - Notepad\"");
+    if (include_geom) {
+        jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d", (int)nb->base_x, (int)nb->base_y, (int)nb->w);
+    }
+    jb_raw(&j, ",\"css\":");
+    jb_str(&j, CSS);
+    jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"np-w\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"np-tb os-drag\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"np-tl\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":13,\"height\":13,\"viewBox\":\"0 0 16 16\"},\"c\":["
+               "{\"t\":\"rect\",\"p\":{\"x\":2,\"y\":1.5,\"width\":12,\"height\":13,\"rx\":1,\"fill\":\"#2684c7\"}},"
+               "{\"t\":\"rect\",\"p\":{\"x\":4,\"y\":4.5,\"width\":8,\"height\":1.2,\"fill\":\"#fff\"}},"
+               "{\"t\":\"rect\",\"p\":{\"x\":4,\"y\":7.5,\"width\":8,\"height\":1.2,\"fill\":\"#fff\"}},"
+               "{\"t\":\"rect\",\"p\":{\"x\":4,\"y\":10.5,\"width\":5,\"height\":1.2,\"fill\":\"#fff\"}}"
+               "]},\"*coeur.txt - Notepad\"]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"np-cap\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb\"},\"c\":[\"-\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb\"},\"c\":[\"[]\"]},"
+               "{\"t\":\"span\",\"p\":{\"className\":\"np-cb x\"},\"c\":[\"x\"]}"
+               "]}]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"np-mn\"},\"c\":["
+               "{\"t\":\"span\",\"c\":[\"File\"]},{\"t\":\"span\",\"c\":[\"Edit\"]},{\"t\":\"span\",\"c\":[\"Format\"]},{\"t\":\"span\",\"c\":[\"View\"]},{\"t\":\"span\",\"c\":[\"Help\"]}"
+               "]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"np-bd\"},\"c\":["
+               "{\"t\":\"pre\",\"p\":{\"className\":\"np-tx\"},\"c\":[");
+    jb_str(&j, doc);
+    jb_printf(&j, "]},{\"t\":\"div\",\"p\":{\"className\":\"np-sb\"},\"c\":[\"^\",{\"t\":\"div\",\"p\":{\"className\":\"np-st\"}},\"v\"]}"
+                  "]},"
+                  "{\"t\":\"div\",\"p\":{\"className\":\"np-ft\"},\"c\":["
+                  "{\"t\":\"span\",\"c\":[\"Ln %d, Col %d\"]},"
+                  "{\"t\":\"span\",\"c\":[\"100%%\"]},"
+                  "{\"t\":\"span\",\"c\":[\"Windows (CRLF)\"]},"
+                  "{\"t\":\"span\",\"c\":[\"UTF-8\"]}"
+                  "]}]}}",
+              line_no, col);
     send_jb(fd, &j);
 }
 
@@ -1355,27 +1560,41 @@ static void spawn_solitaire_step(int fd, mv_t *m, int slot) {
     int idx = m->trail_step++;
     bool left = ((slot & 1) == 0);
     int step = (slot / 2) % 3;
-    int w = 220;
-    int x = left ? (20 + step * 22) : clamp_int(m->vp_w - w - 20 - step * 22, 20, m->vp_w - w - 16);
-    int y = 78 + step * 74;
+    int w = 264;
+    int x = left ? (22 + step * 24) : clamp_int(m->vp_w - w - 22 - step * 24, 20, m->vp_w - w - 16);
+    int y = 78 + step * 76;
 
     const char *title = TRAIL_TITLES[idx % 6];
     const char *txt   = TRAIL_TEXTS[idx % 8];
-    bool crimson = ((idx % 2) == 0);
-    const char *bdr = crimson ? "#ff2a6d" : "#5bcefa";
-    const char *bg  = crimson ? "#2e060c" : "#08101c";
-    const char *hbg = crimson ? "#4e0b14" : "#102236";
+
+    static const char *CSS =
+        ".we-w{background:#fff;color:#111;font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:0.68rem;border:1px solid #777;display:flex;flex-direction:column;user-select:none;overflow:hidden}"
+        ".we-tb{background:#fff;height:24px;display:flex;align-items:center;justify-content:space-between;padding-left:8px;font-size:0.64rem;color:#111}"
+        ".we-x{width:28px;height:100%;display:flex;align-items:center;justify-content:center;color:#333}"
+        ".we-bd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff}"
+        ".we-tx{font-size:0.7rem;color:#111;line-height:1.35}"
+        ".we-ft{display:flex;justify-content:flex-end;padding:7px 10px;background:#f0f0f0;border-top:1px solid #dfdfdf}"
+        ".we-ok{background:#e1e1e1;border:1px solid #0078d7;outline:1px dotted #333;outline-offset:-3px;padding:2px 22px;color:#111;font-size:0.65rem}";
 
     jbuf_t j;
     jb_init(&j, g_jbuf, sizeof(g_jbuf));
-    jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-pop-%d\",\"title\":", slot);
+    jb_printf(&j, "{\"op\":\"mount\",\"id\":\"fmo-pop-%d\",\"flush\":true,\"frameless\":true,\"title\":", slot);
     jb_str(&j, title);
-    jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d,"
-                  "\"borderColor\":\"%s\",\"background\":\"%s\",\"headerBg\":\"%s\",\"headerBorder\":\"%s\",\"headerColor\":\"#fff\","
-                  "\"tree\":{\"t\":\"div\",\"p\":{\"style\":{\"padding\":\"10px 10px\",\"textAlign\":\"center\",\"fontWeight\":\"700\",\"fontSize\":\"0.82rem\",\"color\":\"#fff\"}},\"c\":[",
-              x, y, w, bdr, bg, hbg, bdr);
+    jb_printf(&j, ",\"x\":%d,\"y\":%d,\"width\":%d,\"css\":", x, y, w);
+    jb_str(&j, CSS);
+    jb_raw(&j, ",\"tree\":{\"t\":\"div\",\"p\":{\"className\":\"we-w\"},\"c\":["
+               "{\"t\":\"div\",\"p\":{\"className\":\"we-tb os-drag\"},\"c\":[");
+    jb_str(&j, title);
+    jb_raw(&j, ",{\"t\":\"span\",\"p\":{\"className\":\"we-x\"},\"c\":[\"x\"]}]},"
+               "{\"t\":\"div\",\"p\":{\"className\":\"we-bd\"},\"c\":["
+               "{\"t\":\"svg\",\"p\":{\"width\":28,\"height\":28,\"viewBox\":\"0 0 28 28\"},\"c\":["
+               "{\"t\":\"circle\",\"p\":{\"cx\":14,\"cy\":14,\"r\":12,\"fill\":\"#e81123\"}},"
+               "{\"t\":\"path\",\"p\":{\"d\":\"M9 9l10 10M19 9L9 19\",\"stroke\":\"#fff\",\"stroke-width\":2.6,\"stroke-linecap\":\"round\"}}"
+               "]},{\"t\":\"div\",\"p\":{\"className\":\"we-tx\"},\"c\":[");
     jb_str(&j, txt);
-    jb_raw(&j, "]}}");
+    jb_raw(&j, "]}]},{\"t\":\"div\",\"p\":{\"className\":\"we-ft\"},\"c\":["
+               "{\"t\":\"span\",\"p\":{\"className\":\"we-ok\"},\"c\":[\"OK\"]}"
+               "]}]}}");
     send_jb(fd, &j);
     m->pop_mask |= (1 << slot);
 }
@@ -2071,6 +2290,7 @@ static void step_motion(int fd, mv_t *m, float dt) {
         if (i == BODY_DMESG && !m->dmesg_open) continue;
         if (i == BODY_SLSK  && !m->slsk_open) continue;
         if (i == BODY_GMAIL && !m->gmail_open) continue;
+        if (i == BODY_NOTE  && !m->note_open) continue;
 
         body_t *b = &m->bodies[i];
         float min_x = 12.0f;
@@ -2145,27 +2365,33 @@ static void step_motion(int fd, mv_t *m, float dt) {
                     ty = ((float)m->vp_h - b->h - 36.0f) * 0.5f + 12.0f - k * 8.0f;
                 }
             } else if (m->act == 2 || m->act == 6 || m->act == 12) {
-                /* Clean 2-column editorial: Stage left, KiwiIRC (Act 2) / SoulseekQt (Act 6) / Chrome Gmail (Act 12) right! */
+                /* Clean editorial: Stage left, KiwiIRC+Notepad (Act 2) / SoulseekQt (Act 6) / Chrome Gmail (Act 12) right! */
                 int right_body = (m->act == 6) ? BODY_SLSK : (m->act == 12 ? BODY_GMAIL : BODY_IRC);
                 float total_w = m->bodies[BODY_STAGE].w + 28.0f + m->bodies[right_body].w;
                 float left0 = clamp_f(((float)m->vp_w - total_w) * 0.5f, 16.0f, (float)m->vp_w - total_w - 16.0f);
                 float mid_y = ((float)m->vp_h - 36.0f) * 0.5f + 14.0f;
                 if (i == BODY_STAGE) {
                     tx = left0;
-                    ty = mid_y - b->h * 0.5f - k * 8.0f;
+                    ty = (m->act == 2) ? (mid_y - b->h * 0.5f - 62.0f - k * 6.0f) : (mid_y - b->h * 0.5f - k * 8.0f);
+                } else if (i == BODY_NOTE) {
+                    tx = left0 + 18.0f;
+                    ty = clamp_f(mid_y + 108.0f, 340.0f, max_y) + k * 4.0f;
                 } else if (i == right_body) {
                     tx = left0 + m->bodies[BODY_STAGE].w + 28.0f;
                     ty = mid_y - b->h * 0.5f + k * 6.0f;
                 }
             } else if (m->act == 3) {
-                /* Clean 3-piece composition: Stage left, par_coeur top-right, KiwiIRC bottom-right */
+                /* Clean 4-piece editorial: Stage top-left, Notepad bottom-left, par_coeur top-right, KiwiIRC bottom-right */
                 float total_w = m->bodies[BODY_STAGE].w + 28.0f + m->bodies[BODY_IRC].w;
                 float left0 = clamp_f(((float)m->vp_w - total_w) * 0.5f, 16.0f, (float)m->vp_w - total_w - 16.0f);
                 float right0 = left0 + m->bodies[BODY_STAGE].w + 28.0f;
                 float pull = (m->cur_ms >= 39400) ? ((float)(m->cur_ms - 39400) / 1750.0f) * 24.0f : 0.0f;
                 if (i == BODY_STAGE) {
                     tx = left0 + pull;
-                    ty = ((float)m->vp_h - b->h - 36.0f) * 0.5f + 12.0f - k * 14.0f;
+                    ty = 78.0f - k * 10.0f;
+                } else if (i == BODY_NOTE) {
+                    tx = left0 + 24.0f + pull;
+                    ty = clamp_f(78.0f + m->bodies[BODY_STAGE].h + 16.0f, 360.0f, max_y) + k * 6.0f;
                 } else if (i == BODY_HEART) {
                     tx = right0 + (m->bodies[BODY_IRC].w - b->w) * 0.5f - pull;
                     ty = 76.0f - k * 12.0f;
@@ -2259,6 +2485,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
         if (m->dmesg_open) { unmount_id(fd, "fmo-dmesg"); m->dmesg_open = false; }
         if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
         if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
+        if (m->note_open)  { unmount_id(fd, "fmo-note");  m->note_open = false; }
         if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
         if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
         if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
@@ -2298,15 +2525,17 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
             if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
             if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
+            if (m->note_open)  { unmount_id(fd, "fmo-note");  m->note_open = false; }
             break;
 
-        case 2: /* Verse 1A: clean 2-col editorial (CRT + KiwiIRC) */
+        case 2: /* Verse 1A: editorial (CRT + KiwiIRC + live-typing Windows Notepad!) */
             push_shader(fd, SHADER_HEARTBEAT, 0.10f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#06040c\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"mon ordinateur\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"clock\",\"text\":\"par coeur\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":2}\n");
-            if (!m->irc_open)  { m->irc_open = true; render_irc_window(fd, m, true); }
+            if (!m->irc_open)  { m->irc_open = true;  render_irc_window(fd, m, true); }
+            if (!m->note_open) { m->note_open = true; render_note_window(fd, m, true); }
             if (m->heart_open) { unmount_id(fd, "fmo-heart"); m->heart_open = false; }
             if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
@@ -2326,6 +2555,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->wcry_open)  { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
             if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
+            if (m->note_open)  { unmount_id(fd, "fmo-note");  m->note_open = false; }
             break;
 
         case 12: /* Final groove: clean 2-col strip-back (CRT + Chrome Gmail inbox!) */
@@ -2340,14 +2570,16 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->wcry_open)   { unmount_id(fd, "fmo-wcry");  m->wcry_open = false; }
             if (m->cups_open)   { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
             if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
+            if (m->note_open)   { unmount_id(fd, "fmo-note");  m->note_open = false; }
             break;
 
-        case 3: /* Verse 1B: 3-piece editorial (+ par_coeur.exe) */
+        case 3: /* Verse 1B: 4-piece editorial (+ par_coeur.exe + Notepad) */
             push_shader(fd, SHADER_HEARTBEAT, 0.16f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#5bcefa\",\"bg\":\"#060510\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":4}\n");
             if (!m->irc_open)   { m->irc_open = true;   render_irc_window(fd, m, true); }
             if (!m->heart_open) { m->heart_open = true; render_heart_window(fd, m, true); opened_heart = true; }
+            if (!m->note_open)  { m->note_open = true;  render_note_window(fd, m, true); }
             if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
             if (m->gmail_open)  { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
             break;
@@ -2362,6 +2594,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->cups_open)   { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
             if (m->slsk_open)   { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
             if (m->gmail_open)  { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
+            if (m->note_open)   { unmount_id(fd, "fmo-note");  m->note_open = false; }
             if (!m->wcry_open)  { m->wcry_open = true;  render_wcry_window(fd, m, true); }
             if (!m->heart_open) { m->heart_open = true; render_heart_window(fd, m, true); opened_heart = true; }
             break;
@@ -2448,6 +2681,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             if (m->cups_open)  { unmount_id(fd, "fmo-cups");  m->cups_open = false; }
             if (m->slsk_open)  { unmount_id(fd, "fmo-slsk");  m->slsk_open = false; }
             if (m->gmail_open) { unmount_id(fd, "fmo-gmail"); m->gmail_open = false; }
+            if (m->note_open)  { unmount_id(fd, "fmo-note");  m->note_open = false; }
             if (m->id_open)    { unmount_id(fd, "fmo-id");    m->id_open = false; }
             push_shader(fd, SHADER_VOID, 0.12f, false);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#f5a9b8\",\"bg\":\"#06050a\"}\n");
@@ -2497,9 +2731,11 @@ static void step_timeline(int fd, mv_t *m) {
         const cue_t *c = &CUES[target_cue];
         irc_add(m, c->nick, c->color, c->line);
         if (m->act != 9) {
+            m->last_type_len = -1;
             if (m->irc_open)   render_irc_window(fd, m, false);
             if (m->slsk_open)  render_slsk_window(fd, m, false);
             if (m->gmail_open) render_gmail_window(fd, m, false);
+            if (m->note_open)  render_note_window(fd, m, false);
             if (c->overlay_text) {
                 set_overlay_type(fd, m, c->overlay_text, (m->act == 1) ? 1800 : 3200);
             }
@@ -2523,6 +2759,21 @@ static void step_timeline(int fd, mv_t *m) {
     }
     if (m->act == 13 && m->cur_ms >= 182600 && !m->end_open) {
         show_end_dialog(fd, m);
+    }
+
+    /* Smooth character-by-character live typing in Windows Notepad & Gmail Compose during calm editorial acts! */
+    if ((m->note_open || (m->gmail_open && m->act == 12)) && m->act != 9) {
+        const cue_t *cur = &CUES[clamp_int(m->cue_idx, 0, NUM_CUES - 1)];
+        int full_len = (int)strlen(cur->line);
+        int elapsed = m->cur_ms - cur->ms;
+        int cur_len = (elapsed < 0) ? 1 : clamp_int(elapsed / 52 + 1, 1, full_len);
+        /* Step by 2 chars (~9Hz) so typing feels brisk & organic without thrashing Preact */
+        int step_len = (cur_len >= full_len) ? full_len : (cur_len & ~1);
+        if (step_len != m->last_type_len) {
+            m->last_type_len = step_len;
+            if (m->note_open) render_note_window(fd, m, false);
+            if (m->gmail_open && m->act == 12) render_gmail_window(fd, m, false);
+        }
     }
 
     /* 138.0 BPM beats */
@@ -2666,6 +2917,7 @@ static void handle_event(int fd, mv_t *m, const char *line) {
         else if (strcmp(surf, "fmo-dmesg") == 0)   { m->dmesg_open = false; }
         else if (strcmp(surf, "fmo-slsk") == 0)    { m->slsk_open = false; }
         else if (strcmp(surf, "fmo-gmail") == 0)   { m->gmail_open = false; }
+        else if (strcmp(surf, "fmo-note") == 0)    { m->note_open = false; }
         return;
     }
 
@@ -2786,12 +3038,13 @@ int main(void) {
     init_body(&m, BODY_STAGE, sx, sy,                                      480.0f, 308.0f,  6.2f,  4.7f, 2);
     init_body(&m, BODY_IRC,   clamp_f((float)m.vp_w - 450.0f, 16.0f, 990.0f), sy, 430.0f, 282.0f, -7.4f,  5.6f, 1);
     init_body(&m, BODY_HEART, clamp_f((float)m.vp_w - 260.0f, 16.0f, 1180.0f), 80.0f, 216.0f, 202.0f, -9.2f,  7.0f, 0);
-    init_body(&m, BODY_WCRY,  36.0f, 76.0f,                                430.0f, 236.0f,  7.8f,  6.1f, 0);
+    init_body(&m, BODY_WCRY,  36.0f, 76.0f,                                498.0f, 272.0f,  7.8f,  6.1f, 0);
     init_body(&m, BODY_CUPS,  clamp_f((float)m.vp_w - 310.0f, 16.0f, 1130.0f), clamp_f((float)m.vp_h - 190.0f, 90.0f, 720.0f), 286.0f, 118.0f, -8.4f, -6.4f, 3);
     init_body(&m, BODY_ID,    clamp_f(((float)m.vp_w - 270.0f) * 0.5f, 16.0f, 1140.0f), 220.0f, 270.0f, 148.0f, 0.0f, 0.0f, 1);
     init_body(&m, BODY_DMESG, clamp_f(((float)m.vp_w - 660.0f) * 0.5f, 16.0f, 760.0f), 74.0f, 660.0f, 368.0f, 0.0f, 0.0f, 3);
-    init_body(&m, BODY_SLSK,  clamp_f((float)m.vp_w - 536.0f, 16.0f, 900.0f), 92.0f, 512.0f, 266.0f, -6.8f, 5.2f, 4);
-    init_body(&m, BODY_GMAIL, 42.0f, clamp_f((float)m.vp_h - 340.0f, 84.0f, 540.0f), 476.0f, 294.0f, 7.1f, -5.8f, 5);
+    init_body(&m, BODY_SLSK,  clamp_f((float)m.vp_w - 548.0f, 16.0f, 890.0f), 92.0f, 524.0f, 286.0f, -6.8f, 5.2f, 4);
+    init_body(&m, BODY_GMAIL, 42.0f, clamp_f((float)m.vp_h - 360.0f, 84.0f, 520.0f), 506.0f, 318.0f, 7.1f, -5.8f, 5);
+    init_body(&m, BODY_NOTE,  48.0f, clamp_f((float)m.vp_h - 270.0f, 180.0f, 600.0f), 436.0f, 206.0f, 5.5f, -4.4f, 2);
 
     irc_add(&m, CUES[0].nick, CUES[0].color, CUES[0].line);
 

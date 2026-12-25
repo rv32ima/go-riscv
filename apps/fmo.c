@@ -377,12 +377,7 @@ static const char *WCRY_FILES[] = {
 };
 static const int NUM_WCRY_FILES = (int)(sizeof(WCRY_FILES) / sizeof(WCRY_FILES[0]));
 
-static const char *DVD_COLORS[] = {
-    "#ff2a6d", "#5bcefa", "#f5a9b8", "#50fa7b", "#bd93f9", "#ffeb7a",
-};
-static const int NUM_DVD_COLORS = 6;
-
-/* Infohazard-style cropped word-slam collage vocabulary */
+/* Cropped editorial dictionary / encyclopedia collage vocabulary */
 typedef struct {
     const char *big;
     const char *sub;
@@ -547,6 +542,8 @@ typedef struct {
     int col_mask;
     int col_clear_ms;
     int search_until_ms;
+    uint64_t invert_until_ms;
+    bool invert_on;
 
     int wcry_count;
     int wcry_file_idx;
@@ -1026,7 +1023,7 @@ static void render_ctrl_bar(int fd, mv_t *m) {
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:toggle\"},\"c\":[\"%s\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:2100\"},\"c\":[\"intro\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:41150\"},\"c\":[\"collage\"]},"
-                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:54900\"},\"c\":[\"dvd\"]},"
+                  "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:54900\"},\"c\":[\"tile\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:82350\"},\"c\":[\"dmesg\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:137250\"},\"c\":[\"hud\"]},"
                   "{\"t\":\"button\",\"p\":{\"type\":\"button\",\"className\":\"fc-b\",\"onClick\":\"fmo:jump:177500\"},\"c\":[\"outro\"]},"
@@ -2258,7 +2255,7 @@ static void spawn_collage(int fd, mv_t *m, int slot, int force_kind, const char 
     }
 }
 
-/* ==================== 60fps Directed Choreography & DVD Bounce Engine ==================== */
+/* ==================== Beat-Synced Tiling-WM & Directed Choreography Engine ==================== */
 
 static void step_motion(int fd, mv_t *m, float dt) {
     if (m->act == 0 || m->act == 9 || m->act == 11 || m->act == 13 || m->act == 14) return;
@@ -2266,13 +2263,16 @@ static void step_motion(int fd, mv_t *m, float dt) {
     float k = m->kick_env;
     m->kick_env *= powf(0.72f, dt);
 
-    bool dvd_mode = (m->act == 5 || m->act == 10);
-
-    /* Subtle stage punch on non-DVD acts only (zero parent scaling during 60fps DVD bounce!) */
-    {
+    /* Crisp bar-downbeat invert pulse on Act 10 (75ms once per 4 beats) or subtle kick scale on Act 4/8 */
+    uint64_t now = mono_ms();
+    if (m->invert_on && now >= m->invert_until_ms) {
+        m->invert_on = false;
+        m->last_stage_scale = 1.0f;
+        send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"reset\":true}\n");
+    } else if (!m->invert_on) {
         float cs = 1.0f;
-        if (m->act == 4) cs = 1.0f + k * 0.022f;
-        else if (m->act == 3 || m->act == 8) cs = 1.0f + k * 0.015f;
+        if (m->act == 4) cs = 1.0f + k * 0.020f;
+        else if (m->act == 3 || m->act == 8) cs = 1.0f + k * 0.014f;
         if (cs < 1.002f) cs = 1.0f;
         if (fabsf(cs - m->last_stage_scale) > 0.002f) {
             m->last_stage_scale = cs;
@@ -2291,6 +2291,8 @@ static void step_motion(int fd, mv_t *m, float dt) {
     jb_raw(&j, "{\"op\":\"desktop\",\"action\":\"xform\",\"items\":[");
     bool first = true;
 
+    int beat = (m->last_beat >= 0) ? m->last_beat : 0;
+
     for (int i = 0; i < NUM_BODIES; i++) {
         if (i == BODY_DISCORD && !m->discord_open) continue;
         if (i == BODY_NOTE    && !m->note_open) continue;
@@ -2308,79 +2310,158 @@ static void step_motion(int fd, mv_t *m, float dt) {
         float min_y = 14.0f;
         float max_y = (float)m->vp_h - b->h - 94.0f;
         if (max_y < min_y + 20.0f) max_y = min_y + 20.0f;
+        float cx = ((float)m->vp_w - b->w) * 0.5f;
+        float cy = ((float)m->vp_h - b->h - 86.0f) * 0.5f;
 
-        const char *glow = "";
+        float tx = b->base_x;
+        float ty = b->base_y;
+        float tscale = 1.0f + k * 0.028f;
+        float op = 1.0f;
+        bool hard_snap = false;
 
-        if (dvd_mode) {
-            /* PURE 60fps dt-SCALED DVD / CRT SCREENSAVER EDGE-TO-EDGE BOUNCE!! */
-            float spd = (m->act == 10) ? 1.42f : 1.08f;
-            float surge = 1.0f + k * 0.48f;
-            b->px += b->vx * spd * surge * dt;
-            b->py += b->vy * spd * surge * dt;
+        if (m->act == 5) {
+            /* ACT 5: PERCUSSIVE TILING-WM BEAT SNAP-CUTS (8 razor-sharp layouts locked to 138 BPM!) */
+            hard_snap = true;
+            int pat = beat & 7;
+            float gap = 14.0f;
+            float span_x = max_x - min_x;
+            float span_y = max_y - min_y;
+            tscale = 1.0f + k * 0.022f;
 
-            bool bounced = false;
-            if (b->px <= min_x) { b->px = min_x; b->vx =  fabsf(b->vx); bounced = true; }
-            if (b->px >= max_x) { b->px = max_x; b->vx = -fabsf(b->vx); bounced = true; }
-            if (b->py <= min_y) { b->py = min_y; b->vy =  fabsf(b->vy); bounced = true; }
-            if (b->py >= max_y) { b->py = max_y; b->vy = -fabsf(b->vy); bounced = true; }
-
-            if (bounced) {
-                b->color_idx = (b->color_idx + 1) % NUM_DVD_COLORS;
-                b->scale = 1.08f;
-                b->rot = (b->vx > 0.0f) ? 3.8f : -3.8f;
+            if (pat == 0) {
+                /* 2x2 Corners + Wana Decrypt0r Dead Center */
+                if (i == BODY_DISCORD)      { tx = min_x; ty = min_y; }
+                else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; }
+                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; }
+                else if (i == BODY_WIKI)    { tx = max_x; ty = max_y; }
+                else if (i == BODY_WCRY)    { tx = cx;    ty = cy; tscale = 1.05f + k * 0.03f; }
+            } else if (pat == 1) {
+                /* Master Left (SoulseekQt) + Tight Right Stack */
+                if (i == BODY_SLSK)         { tx = min_x + gap; ty = cy; tscale = 1.06f + k * 0.025f; }
+                else if (i == BODY_DISCORD) { tx = max_x; ty = min_y; }
+                else if (i == BODY_WIKI)    { tx = max_x - 40.0f; ty = cy; }
+                else if (i == BODY_NOTE)    { tx = max_x; ty = max_y; }
+                else if (i == BODY_WCRY)    { tx = cx;    ty = min_y; }
+            } else if (pat == 2) {
+                /* Master Right (Wana Decrypt0r) + Tight Left Stack */
+                if (i == BODY_WCRY)         { tx = max_x - gap; ty = cy; tscale = 1.06f + k * 0.025f; }
+                else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; }
+                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; }
+                else if (i == BODY_WIKI)    { tx = cx;    ty = max_y; }
+                else if (i == BODY_SLSK)    { tx = cx - 40.0f; ty = min_y; }
+            } else if (pat == 3) {
+                /* Crisp Diagonal Step Cascade (TL -> BR) */
+                int idx5 = (i == BODY_DISCORD) ? 0 : (i == BODY_WIKI ? 1 : (i == BODY_WCRY ? 2 : (i == BODY_SLSK ? 3 : 4)));
+                tx = min_x + span_x * ((float)idx5 * 0.25f);
+                ty = min_y + span_y * ((float)idx5 * 0.25f);
+            } else if (pat == 4) {
+                /* Top Cinema Strip + Bottom Symmetrical Split */
+                if (i == BODY_WIKI)         { tx = min_x; ty = min_y; }
+                else if (i == BODY_DISCORD) { tx = cx;    ty = min_y; }
+                else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; }
+                else if (i == BODY_WCRY)    { tx = min_x + span_x * 0.16f; ty = max_y; }
+                else if (i == BODY_NOTE)    { tx = max_x - span_x * 0.16f; ty = max_y; }
+            } else if (pat == 5) {
+                /* 1-Beat Solo Hero Cut: SoulseekQt dead-center! */
+                if (i == BODY_SLSK)         { tx = cx; ty = cy; tscale = 1.12f + k * 0.03f; op = 1.0f; }
+                else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; op = 0.15f; }
+                else if (i == BODY_WIKI)    { tx = max_x; ty = min_y; op = 0.15f; }
+                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; op = 0.15f; }
+                else if (i == BODY_WCRY)    { tx = max_x; ty = max_y; op = 0.15f; }
+            } else if (pat == 6) {
+                /* Reverse Diagonal Step Cascade (TR -> BL) */
+                int idx5 = (i == BODY_SLSK) ? 0 : (i == BODY_WCRY ? 1 : (i == BODY_DISCORD ? 2 : (i == BODY_WIKI ? 3 : 4)));
+                tx = max_x - span_x * ((float)idx5 * 0.25f);
+                ty = min_y + span_y * ((float)idx5 * 0.25f);
+            } else {
+                /* 1-Beat Solo Hero Cut #2: Wana Decrypt0r dead-center! */
+                if (i == BODY_WCRY)         { tx = cx; ty = cy; tscale = 1.12f + k * 0.03f; op = 1.0f; }
+                else if (i == BODY_DISCORD) { tx = min_x; ty = min_y; op = 0.15f; }
+                else if (i == BODY_SLSK)    { tx = max_x; ty = min_y; op = 0.15f; }
+                else if (i == BODY_NOTE)    { tx = min_x; ty = max_y; op = 0.15f; }
+                else if (i == BODY_WIKI)    { tx = max_x; ty = max_y; op = 0.15f; }
             }
-            float decay = powf(0.84f, dt);
-            b->rot *= decay;
-            if (fabsf(b->rot) < 0.08f) b->rot = 0.0f;
-            b->scale = 1.0f + (b->scale - 1.0f) * powf(0.78f, dt);
-            if (fabsf(b->scale - 1.0f) < 0.002f) b->scale = 1.0f;
-            glow = DVD_COLORS[b->color_idx];
+        } else if (m->act == 10) {
+            /* ACT 10: MAXIMUM-DENSITY HARD-CUT MONTAGE (all 5 real OS apps hard-snap every 2 beats under 8-slot collage!) */
+            hard_snap = true;
+            int pat = (beat / 2) & 3;
+            float span_x = max_x - min_x;
+            float span_y = max_y - min_y;
+            tscale = 1.0f + k * 0.032f;
+
+            if (pat == 0) {
+                if (i == BODY_DISCORD)    { tx = min_x; ty = min_y; }
+                else if (i == BODY_GMAIL) { tx = max_x; ty = min_y; }
+                else if (i == BODY_SLSK)  { tx = min_x; ty = max_y; }
+                else if (i == BODY_WIKI)  { tx = max_x; ty = max_y; }
+                else if (i == BODY_WCRY)  { tx = cx;    ty = cy; tscale = 1.06f; }
+            } else if (pat == 1) {
+                if (i == BODY_GMAIL)      { tx = min_x; ty = min_y; }
+                else if (i == BODY_WCRY)  { tx = max_x; ty = min_y; }
+                else if (i == BODY_WIKI)  { tx = min_x; ty = max_y; }
+                else if (i == BODY_DISCORD) { tx = max_x; ty = max_y; }
+                else if (i == BODY_SLSK)  { tx = cx;    ty = cy; tscale = 1.06f; }
+            } else if (pat == 2) {
+                if (i == BODY_SLSK)       { tx = min_x + span_x * 0.10f; ty = min_y; }
+                else if (i == BODY_DISCORD) { tx = max_x - span_x * 0.08f; ty = min_y + span_y * 0.18f; }
+                else if (i == BODY_WCRY)  { tx = min_x; ty = max_y; }
+                else if (i == BODY_GMAIL) { tx = cx; ty = cy; tscale = 1.07f; }
+                else if (i == BODY_WIKI)  { tx = max_x; ty = max_y; }
+            } else {
+                if (i == BODY_WIKI)       { tx = min_x; ty = min_y; }
+                else if (i == BODY_SLSK)  { tx = max_x; ty = min_y; }
+                else if (i == BODY_GMAIL) { tx = min_x; ty = max_y; }
+                else if (i == BODY_WCRY)  { tx = max_x; ty = max_y; }
+                else if (i == BODY_DISCORD) { tx = cx;  ty = cy; tscale = 1.06f; }
+            }
+        } else if (m->act == 1 || m->act == 2 || m->act == 3) {
+            /* Balanced centered workstation cluster (zero empty center void on 1080p/1440p!) */
+            float cl_w = clamp_f((float)m->vp_w - 64.0f, 960.0f, 1260.0f);
+            float cx0  = clamp_f(((float)m->vp_w - cl_w) * 0.5f, 20.0f, max_x);
+            float top0 = clamp_f(((float)m->vp_h - 620.0f) * 0.36f, 22.0f, 140.0f);
+            if (i == BODY_DISCORD) { tx = cx0; ty = top0 - k * 5.0f; }
+            else if (i == BODY_NOTE) { tx = cx0 + 44.0f; ty = clamp_f(top0 + 308.0f, 280.0f, max_y) + k * 4.0f; }
+            else if (i == BODY_WIKI) { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 480.0f, max_x); ty = top0 + 18.0f + k * 5.0f; }
+            else if (i == BODY_SEARCH) { tx = clamp_f(cx0 + cl_w - b->w - 42.0f, cx0 + 320.0f, max_x); ty = clamp_f(top0 + 292.0f, 220.0f, max_y) - k * 6.0f; }
+        } else if (m->act == 4) {
+            /* Chorus 1: Wana Decrypt0r + Discord + Wikipedia framing the 8-slot collage storm! */
+            if (i == BODY_WCRY) { tx = cx; ty = clamp_f(cy - 12.0f, 20.0f, max_y) - k * 8.0f; }
+            else if (i == BODY_DISCORD) { tx = 18.0f; ty = 32.0f; }
+            else if (i == BODY_WIKI) { tx = max_x; ty = clamp_f(max_y - 16.0f, 40.0f, max_y); }
+        } else if (m->act == 6) {
+            /* Verse 2: SoulseekQt left + Chrome Gmail right (clean two-app focus!) */
+            float total_w = m->bodies[BODY_SLSK].w + 26.0f + m->bodies[BODY_GMAIL].w;
+            float left0 = clamp_f(((float)m->vp_w - total_w) * 0.5f, 16.0f, max_x);
+            float mid_y = ((float)m->vp_h - 90.0f) * 0.5f;
+            if (i == BODY_SLSK) { tx = left0; ty = mid_y - b->h * 0.5f - k * 5.0f; }
+            else if (i == BODY_GMAIL) { tx = left0 + m->bodies[BODY_SLSK].w + 26.0f; ty = mid_y - b->h * 0.5f + k * 5.0f; }
+            else if (i == BODY_SEARCH) { tx = cx; ty = 36.0f; }
+        } else if (m->act == 7 || m->act == 8) {
+            /* Build / Accelerando: dmesg -w hero centered + Wana Decrypt0r bottom-right + Discord bottom-left */
+            if (i == BODY_DMESG) { tx = cx; ty = 28.0f - k * 4.0f; }
+            else if (i == BODY_DISCORD) { tx = 18.0f; ty = max_y; }
+            else if (i == BODY_WCRY) { tx = max_x; ty = max_y; }
+        } else if (m->act == 12) {
+            /* Final Groove: centered Discord + Chrome Gmail + SoulseekQt tucked below */
+            float cl_w = clamp_f((float)m->vp_w - 64.0f, 960.0f, 1240.0f);
+            float cx0  = clamp_f(((float)m->vp_w - cl_w) * 0.5f, 20.0f, max_x);
+            if (i == BODY_DISCORD) { tx = cx0; ty = 34.0f - k * 4.0f; }
+            else if (i == BODY_GMAIL) { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 420.0f, max_x); ty = 34.0f + k * 4.0f; }
+            else if (i == BODY_SLSK) { tx = cx; ty = max_y; }
+            else if (i == BODY_SEARCH) { tx = cx; ty = 80.0f; }
+        }
+
+        if (hard_snap) {
+            b->px = clamp_f(tx, min_x, max_x);
+            b->py = clamp_f(ty, min_y, max_y);
+            b->rot = 0.0f;
+            b->scale = tscale;
         } else {
-            /* Crisp lived-in desktop layouts with subtle beat breathing */
-            float tx = b->base_x;
-            float ty = b->base_y;
-            float trot = 0.0f;
-
-            if (m->act == 1 || m->act == 2 || m->act == 3) {
-                /* Balanced centered workstation cluster (zero empty center void on 1080p/1440p!) */
-                float cl_w = clamp_f((float)m->vp_w - 64.0f, 960.0f, 1260.0f);
-                float cx0  = clamp_f(((float)m->vp_w - cl_w) * 0.5f, 20.0f, max_x);
-                float top0 = clamp_f(((float)m->vp_h - 620.0f) * 0.36f, 22.0f, 140.0f);
-                if (i == BODY_DISCORD) { tx = cx0; ty = top0 - k * 5.0f; }
-                else if (i == BODY_NOTE) { tx = cx0 + 44.0f; ty = clamp_f(top0 + 308.0f, 280.0f, max_y) + k * 4.0f; }
-                else if (i == BODY_WIKI) { tx = clamp_f(cx0 + cl_w - b->w, cx0 + 480.0f, max_x); ty = top0 + 18.0f + k * 5.0f; }
-                else if (i == BODY_SEARCH) { tx = clamp_f(cx0 + cl_w - b->w - 42.0f, cx0 + 320.0f, max_x); ty = clamp_f(top0 + 292.0f, 220.0f, max_y) - k * 6.0f; }
-            } else if (m->act == 4) {
-                /* Chorus 1: Wana Decrypt0r + Discord + Wikipedia framing the 8-slot collage storm! */
-                if (i == BODY_WCRY) { tx = clamp_f(((float)m->vp_w - b->w) * 0.5f, 16.0f, max_x); ty = clamp_f(((float)m->vp_h - b->h - 90.0f) * 0.45f, 20.0f, max_y) - k * 10.0f; glow = "#ff2a6d"; }
-                else if (i == BODY_DISCORD) { tx = 18.0f - k * 8.0f; ty = 32.0f; glow = "#5bcefa"; }
-                else if (i == BODY_WIKI) { tx = max_x + k * 8.0f; ty = clamp_f(max_y - 16.0f, 40.0f, max_y); glow = "#f5a9b8"; }
-            } else if (m->act == 6) {
-                /* Verse 2: SoulseekQt left + Chrome Gmail right (clean two-app focus!) */
-                float total_w = m->bodies[BODY_SLSK].w + 26.0f + m->bodies[BODY_GMAIL].w;
-                float left0 = clamp_f(((float)m->vp_w - total_w) * 0.5f, 16.0f, max_x);
-                float mid_y = ((float)m->vp_h - 90.0f) * 0.5f;
-                if (i == BODY_SLSK) { tx = left0; ty = mid_y - b->h * 0.5f - k * 6.0f; }
-                else if (i == BODY_GMAIL) { tx = left0 + m->bodies[BODY_SLSK].w + 26.0f; ty = mid_y - b->h * 0.5f + k * 6.0f; }
-                else if (i == BODY_SEARCH) { tx = ((float)m->vp_w - b->w) * 0.5f; ty = 36.0f; }
-            } else if (m->act == 7 || m->act == 8) {
-                /* Build / Accelerando: dmesg -w hero centered + Wana Decrypt0r bottom-right + Discord bottom-left */
-                if (i == BODY_DMESG) { tx = ((float)m->vp_w - b->w) * 0.5f; ty = 28.0f - k * 4.0f; glow = (m->act == 8) ? "#ff2a6d" : "#50fa7b"; }
-                else if (i == BODY_DISCORD) { tx = 18.0f; ty = max_y; }
-                else if (i == BODY_WCRY) { tx = max_x; ty = max_y; glow = "#ff2a6d"; }
-            } else if (m->act == 12) {
-                /* Final Groove: Discord left + Chrome Gmail right + SoulseekQt tucked below */
-                if (i == BODY_DISCORD) { tx = 26.0f; ty = 30.0f - k * 4.0f; }
-                else if (i == BODY_GMAIL) { tx = clamp_f((float)m->vp_w - b->w - 26.0f, 360.0f, max_x); ty = 34.0f + k * 4.0f; }
-                else if (i == BODY_SLSK) { tx = clamp_f(((float)m->vp_w - b->w) * 0.5f, 16.0f, max_x); ty = max_y; }
-                else if (i == BODY_SEARCH) { tx = ((float)m->vp_w - b->w) * 0.5f; ty = 80.0f; }
-            }
-
             float lp = 1.0f - powf(0.78f, dt);
             b->px += (clamp_f(tx, min_x, max_x) - b->px) * lp;
             b->py += (clamp_f(ty, min_y, max_y) - b->py) * lp;
-            b->rot += (trot - b->rot) * lp;
-            b->scale += (1.0f + k * 0.036f - b->scale) * (1.0f - powf(0.72f, dt));
+            b->rot *= lp;
+            b->scale += (tscale - b->scale) * (1.0f - powf(0.72f, dt));
         }
 
         float dx = b->px - b->base_x;
@@ -2388,8 +2469,8 @@ static void step_motion(int fd, mv_t *m, float dt) {
 
         if (!first) jb_raw(&j, ",");
         first = false;
-        jb_printf(&j, "{\"id\":\"%s\",\"dx\":%.1f,\"dy\":%.1f,\"rot\":%.2f,\"scale\":%.3f,\"opacity\":1,\"glow\":\"%s\"}",
-                  BODY_IDS[i], dx, dy, b->rot, clamp_f(b->scale, 0.85f, 1.16f), glow);
+        jb_printf(&j, "{\"id\":\"%s\",\"dx\":%.1f,\"dy\":%.1f,\"rot\":%.2f,\"scale\":%.3f,\"opacity\":%.2f,\"glow\":\"\"}",
+                  BODY_IDS[i], dx, dy, b->rot, clamp_f(b->scale, 0.85f, 1.18f), op);
     }
 
     jb_raw(&j, "]}");
@@ -2408,6 +2489,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
     if (prev == 14 && next_act != 14 && m->xp_open)      { unmount_id(fd, "fmo-xp");      m->xp_open = false; }
 
     /* Reset parent FX on every act cut */
+    m->invert_on = false;
     send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"reset\":true}\n");
     m->last_stage_scale = 1.0f;
 
@@ -2526,7 +2608,7 @@ static void apply_act(int fd, mv_t *m, int next_act) {
             clear_all_collages(fd, m);
             push_shader(fd, SHADER_COLLAGE, 0.32f, true);
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#05d9e8\",\"bg\":\"#050812\"}\n");
-            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"SoulseekQt // DVD\"}\n");
+            send_str(fd, "{\"op\":\"desktop\",\"action\":\"title\",\"title\":\"SoulseekQt\"}\n");
             send_str(fd, "{\"op\":\"desktop\",\"action\":\"shimeji\",\"cmd\":\"set\",\"count\":6}\n");
             if (m->search_open) { unmount_id(fd, "fmo-search"); m->search_open = false; }
             if (m->gmail_open)  { unmount_id(fd, "fmo-gmail");  m->gmail_open = false; }
@@ -2782,13 +2864,12 @@ static void step_timeline(int fd, mv_t *m) {
             }
         }
 
-        /* Act 10 (Chorus 2 Climax): MAXIMUM OVERSTIMULATION — 2 collage slams every beat on top of 60fps DVD bounce! */
+        /* Act 10 (Chorus 2 Climax): MAXIMUM HARD-CUT MONTAGE — 1-bar downbeat invert flash + dense collage! */
         if (m->act == 10) {
-            spawn_collage(fd, m, (beat * 2) & 7, -1, NULL);
-            if ((beat % 2) == 0) {
-                spawn_collage(fd, m, (beat * 2 + 1) & 7, 0, NULL);
-            }
             if ((beat % 4) == 0) {
+                send_str(fd, "{\"op\":\"desktop\",\"action\":\"stageFx\",\"dx\":0,\"dy\":0,\"rot\":0,\"scale\":1.015,\"invert\":1}\n");
+                m->invert_on = true;
+                m->invert_until_ms = mono_ms() + 72;
                 send_str(fd, (beat & 4)
                     ? "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#ff2a6d\"}\n"
                     : "{\"op\":\"desktop\",\"action\":\"theme\",\"accent\":\"#5bcefa\"}\n");
@@ -2808,7 +2889,7 @@ static void step_timeline(int fd, mv_t *m) {
         }
     }
 
-    /* Half-beats on Act 8 accelerando -> double-time dmesg kernel panic + Win10 Red-X error cascade! */
+    /* Half-beats on Act 8 accelerando & Act 10 montage climax! */
     int hb = (int)((double)m->cur_ms / (BEAT_MS * 0.5));
     if (hb != m->last_hb) {
         m->last_hb = hb;
@@ -2825,6 +2906,9 @@ static void step_timeline(int fd, mv_t *m) {
                 m->wcry_file_idx++;
                 render_wcry_window(fd, m, false);
             }
+        } else if (m->act == 10) {
+            /* Half-beat rapid-fire 8-slot Infohazard collage montage! */
+            spawn_collage(fd, m, hb & 7, -1, NULL);
         }
     }
 
